@@ -27,7 +27,7 @@ UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, 
 # How many observations to keep per frequency in the main file (cards: 1y charts and YoY maths).
 CAP = {"D": 270, "W": 60, "M": 40, "Q": 24, "A": 15}
 # Long history kept per series in data/hist/ (loaded lazily by the zoom popup's range buttons).
-LONG = {"D": 1300, "W": 270, "M": 132, "Q": 48, "A": 30}
+LONG = {"D": 1900, "W": 270, "M": 132, "Q": 48, "A": 30}  # D/W are also trimmed to LONG_DAYS by date
 LONG_DAYS = 365 * 5 + 15  # daily look-back for long history (~5 years)
 HIST = ROOT / "data" / "hist"
 WORKERS = 6
@@ -169,7 +169,17 @@ def fetch_ecos(spec, key, backfill=False):
     for seg_start, seg_end in segments:
         parts = ["StatisticSearch", key, "json", "kr", "1", "100", stat, cycle, seg_start, seg_end] + item_codes[:last_item + 1]
         url = "https://ecos.bok.or.kr/api/" + "/".join(urllib.parse.quote(p, safe="") for p in parts)
-        payload = get_json(url)
+        for attempt in range(4):
+            payload = get_json(url)
+            code = str((payload.get("RESULT") or {}).get("CODE", "")) if isinstance(payload, dict) else ""
+            if not code or code == "INFO-200":  # INFO-200: no data in this window
+                break
+            # ERROR-602 etc. (too many calls): back off; never accept a silently empty window.
+            if attempt == 3:
+                raise RuntimeError(f"ECOS {code} {(payload.get('RESULT') or {}).get('MESSAGE', '')}"[:120])
+            time.sleep(5 * (attempt + 1))
+        if segments and len(segments) > 1:
+            time.sleep(0.25)
         block = payload.get("StatisticSearch", {})
         if isinstance(block, list):
             block = block[0] if block else {}
@@ -209,7 +219,6 @@ def collect_ecos(store=None, meta=None):
 
     tried = meta.setdefault("ecos_backfill", {})
     today = date.today()
-    need_from = (today - timedelta(days=LONG_DAYS - 45)).strftime("%Y%m%d")
     retry_before = (today - timedelta(days=30)).isoformat()
 
     def needs_backfill(spec):
@@ -217,22 +226,30 @@ def collect_ecos(store=None, meta=None):
             return False
         sid = str(spec.get("series_id", spec.get("stat_code")))
         dates = (store.get(sid) or {}).get("h") or {}
-        if dates and min(dates) <= need_from:
+        if len(dates) >= 1000:  # ~5 years of business days already stored (no big gaps)
             return False
         return tried.get(sid, "") < retry_before  # at most one attempt a month
 
+    # A full 5-year backfill is ~21 requests per series: spread it over runs so ECOS
+    # does not throttle the regular refresh (ERROR-602 => silently empty windows).
+    backfill_ids = {str(sp.get("series_id", sp.get("stat_code"))) for sp in specs if needs_backfill(sp)}
+    backfill_ids = set(sorted(backfill_ids)[:4])
+
     def work(spec):
         sid = str(spec.get("series_id", spec.get("stat_code")))
-        backfill = needs_backfill(spec)
+        backfill = sid in backfill_ids
         try:
             row = fetch_ecos(spec, key, backfill=backfill)
+            stored = (store.get(sid) or {}).get("h") or {}
+            if stored and row["date"] < max(stored):
+                raise RuntimeError(f"stale response (latest {row['date']} < stored {max(stored)})")
             if backfill:
                 tried[sid] = today.isoformat()
             return row, None
         except Exception as exc:
             return None, f'{sid}: {exc}'
 
-    with ThreadPoolExecutor(WORKERS) as pool:
+    with ThreadPoolExecutor(3) as pool:
         results = list(pool.map(work, specs))
     rows = [r for r, _ in results if r]
     errors = [e for _, e in results if e]
@@ -692,6 +709,11 @@ def load_long():
     return store, meta
 
 
+def norm_date(d):
+    d = str(d)
+    return f"{d[:4]}-{d[4:6]}-{d[6:8]}" if len(d) == 8 and d.isdigit() else d
+
+
 def _sig(v):
     return float(f"{v:.8g}")
 
@@ -708,6 +730,9 @@ def update_long(store, rows):
         ent["f"] = freq
         ent["h"].update({str(h["date"]): _sig(h["value"]) for h in r["history"]})
         keep = sorted(ent["h"])[-LONG.get(freq, 132):]
+        if freq in ("D", "W"):
+            cut = (date.today() - timedelta(days=LONG_DAYS)).isoformat()
+            keep = [d for d in keep if norm_date(d) >= cut]
         ent["h"] = {d: ent["h"][d] for d in keep}
         touched.add(sid)
     return touched
