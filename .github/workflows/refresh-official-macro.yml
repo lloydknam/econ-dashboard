@@ -45,7 +45,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/official-macro.json
+          git add data/official-macro.json data/hist
           if ! git diff --cached --quiet; then
             git commit -m "Refresh official macroeconomic data"
             # Rebase onto the latest main if a concurrent repository update landed
