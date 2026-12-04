@@ -21,6 +21,10 @@ GitHub Actions runs every six hours and whenever the collector or workflow is ch
 
 Do not commit API keys or place them in browser JavaScript. GitHub Actions secrets are used only by the collector.
 
+## Long history (zoom popup range buttons)
+
+The main file `data/official-macro.json` keeps a compact window per series (about one year for daily data) so the page loads fast on mobile. Longer history is stored per series in `data/hist/<id>-<fnv32>.json` (daily ≈5 years, weekly 5 years, monthly 11 years, quarterly 12 years, annual 30 years) and is fetched only when a card is opened in the zoom popup, where the 기본 · 3개월 · 6개월 · 1년 · 2년 · 3년 · 5년 (10년/전체 for slower series) buttons pick the window. ECOS daily series are backfilled once and then extended incrementally; `data/hist/_meta.json` records the backfill attempts.
+
 ## Local test
 
 ```bash

@@ -60,8 +60,13 @@ h2 small{font-weight:600;font-size:12px;color:#6b7a72;letter-spacing:-.02em}
 .zm.on{display:block}
 .zm .zbg{position:absolute;inset:0;background:rgba(0,0,0,.45)}
 .zm .zpn{position:absolute;left:0;right:0;bottom:0;max-height:64vh;background:var(--bg);border-radius:16px 16px 0 0;display:flex;flex-direction:column;max-width:760px;margin:0 auto}
-.zm header{display:flex;justify-content:flex-end;padding:8px 10px 4px}
-.zm button{font:700 14px var(--sans);border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;color:#44504a;cursor:pointer}
+.zm header{display:flex;justify-content:flex-end;align-items:center;gap:4px;padding:8px 8px 4px}
+.zm .zr{flex:1;min-width:0;display:flex;gap:3px;overflow-x:auto;scrollbar-width:none}
+.zm .zr::-webkit-scrollbar{display:none}
+.zm .zr button{flex:none;font:700 12px var(--sans);padding:5px 7px;border-radius:999px;letter-spacing:-.04em}
+.zm #zmX{font-size:13px;padding:5px 10px}
+.zm .zr button.on{background:#006b49;border-color:#006b49;color:#fff}
+.zm button{flex:none;font:700 14px var(--sans);border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;color:#44504a;cursor:pointer}
 .zm .zbox{overflow-y:auto;padding:0 8px calc(14px + env(safe-area-inset-bottom))}
 .zm .zbox .card{border:0;box-shadow:none;padding:4px 4px 6px}
 .zm .zbox .chart{height:min(39vh,308px)}
@@ -141,7 +146,7 @@ h2 small{font-weight:600;font-size:12px;color:#6b7a72;letter-spacing:-.02em}
 <section id="us"><h2>미국 <small>금리·시장·물가·고용·재정</small></h2>
 <div class="grid" id="g-us"></div></section>
 
-<div class="zm" id="zm"><div class="zbg" id="zmBg"></div><div class="zpn"><header><button type="button" id="zmX">닫기 ✕</button></header><div class="zbox" id="zbox"></div></div></div>
+<div class="zm" id="zm"><div class="zbg" id="zmBg"></div><div class="zpn"><header><div class="zr" id="zr"></div><button type="button" id="zmX">닫기 ✕</button></header><div class="zbox" id="zbox"></div></div></div>
 <div class="sheet" id="sheet"><div class="bg" id="sheetBg"></div><div class="pn">
   <header><b>지표 편집</b><button type="button" class="ok" id="selOk">완료</button></header>
   <div class="sum"><span>준비된 지표 <b id="selReady">-</b>개</span><span>선택 <b id="selCount">-</b>개</span></div>
@@ -581,12 +586,14 @@ function norm(raw){
   if(q)return q[1]+'-'+pad((Number(q[2])-1)*3+1)+'-01';
   return s.slice(0,10);
 }
-const shortLabel=(iso,f)=>{const y=iso.slice(2,4),m=Number(iso.slice(5,7)),d=Number(iso.slice(8,10));
+const shortLabel=(iso,f,long)=>{const y=iso.slice(2,4),m=Number(iso.slice(5,7)),d=Number(iso.slice(8,10));
+  if(long&&f!=='A'&&f!=='Q')return "'"+y+'.'+m;
   if(f==='D'||f==='W')return m+'.'+d; if(f==='M')return m===1?"'"+y+'.1':m+'월'; if(f==='A')return "'"+y; return "'"+y+' '+Math.ceil(m/3)+'Q';};
 const whenLabel=(iso,f)=>{const y=iso.slice(2,4),m=Number(iso.slice(5,7)),d=Number(iso.slice(8,10));
   if(f==='D'||f==='W')return m+'월 '+d+'일'; if(f==='M')return y+'년 '+m+'월'; if(f==='A')return '20'+y+'년'; return y+'년 '+Math.ceil(m/3)+'분기';};
 
 /* ---------- 데이터 가공 ---------- */
+const RNG={m3:3,m6:6,y1:12,y2:24,y3:36,y5:60,y10:120};
 function getSeries(data,id,spec){
   const idx=data._idx||(data._idx=new Map([...(data.ecos||[]),...(data.fred||[]),...(data.market||[]),...(data.kosis||[]),...(data.fiscal||[]),...(data.kalshi||[])].map(x=>[x.series,x])));
   let row=null;for(const k of String(id).split('|')){const r=idx.get(k);if(r&&Array.isArray(r.history)&&r.history.length){row=r;break;}}
@@ -602,6 +609,9 @@ function getSeries(data,id,spec){
   if(spec.scale)pts=pts.map(p=>({t:p.t,v:p.v*spec.scale}));
   if(spec.win==='1y'){const c=new Date();c.setFullYear(c.getFullYear()-1);const cut=c.toISOString().slice(0,10);pts=pts.filter(p=>p.t>=cut);}
   else if(typeof spec.win==='number')pts=pts.slice(-spec.win);
+  else if(RNG[spec.win]&&pts.length){  /* 확대 보기 기간 버튼: 마지막 관측일 기준 n개월 */
+    const c=new Date(pts[pts.length-1].t+'T00:00:00Z');c.setUTCMonth(c.getUTCMonth()-RNG[spec.win]);
+    const cut=c.toISOString().slice(0,10);pts=pts.filter(p=>p.t>cut);}
   return pts;
 }
 
@@ -756,6 +766,7 @@ function drawCard(spec,data){
   const single=sets.length===1,isBar=spec.type==='bar';
   const arrs=sets.map(s=>{const m=new Map(s.pts.map(p=>[p.t,p.v]));return labels.map(t=>m.has(t)?m.get(t):null);});
   const lastLabel=sets[0].pts[sets[0].pts.length-1].t;
+  const longSpan=labels.length>1&&Date.parse(labels[labels.length-1])-Date.parse(labels[0])>400*864e5;
   el.innerHTML='<div class="head"><div class="title">'+spec.title+'</div><div class="when"></div></div><div class="vals'+(sets.length>2?' g2':'')+'"></div><div class="chart"><canvas></canvas></div>';
   const whenEl=el.querySelector('.when'),valsEl=el.querySelector('.vals');
   const reset=()=>{whenEl.textContent=whenLabel(lastLabel,spec.freq);valsEl.innerHTML=valsInner(spec,sets,arrs,labels.length-1,false);el.classList.remove('scrub');const ch=charts[spec.id];if(ch&&ch.getActiveElements().length){ch.setActiveElements([]);ch.update('none');}};
@@ -774,27 +785,63 @@ function drawCard(spec,data){
         interaction:{mode:'index',intersect:false,axis:'x'},
         onHover:(evt,els)=>{if(els&&els.length)show(els[0].index);else reset();},
         plugins:{legend:{display:false},tooltip:{enabled:false},barLabels:{fmt:isBar&&!dense?spec.val:null,all:!!spec.labelAll}},
-        scales:{x:{ticks:{...tick,maxTicksLimit:4,maxRotation:0,autoSkip:true,callback(v){return shortLabel(this.getLabelForValue(v),spec.freq);}},grid:{display:false},border:{display:false}},
+        scales:{x:{ticks:{...tick,maxTicksLimit:spec.zoom?5:4,maxRotation:0,autoSkip:true,callback(v){return shortLabel(this.getLabelForValue(v),spec.freq,longSpan);}},grid:{display:false},border:{display:false}},
                 y:{ticks:{...tick,maxTicksLimit:4,callback:v=>Number(v).toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(v)<10?1:0})},grid:{color:'#edf1ed'},border:{display:false},position:'right'}}},
       plugins:[barLabels,cross]});
     canvas.addEventListener('mouseleave',reset);
   };
-  if(io){lazy.set(el,make);io.observe(el);}else make();
+  if(io&&!spec.zoom){lazy.set(el,make);io.observe(el);}else make();
 }
 /* 카드 확대 보기 */
 const zm=document.getElementById('zm'),zbox=document.getElementById('zbox');
-function openZoom(id){
-  const spec=CARDS.find(c=>c.id===id);if(!spec||!lastData)return;
-  zbox.innerHTML='';
-  drawCard({...spec,id:'z-'+spec.id,box:'zbox'},lastData);
-  zm.classList.add('on');document.body.style.overflow='hidden';
+const zr=document.getElementById('zr');
+/* 기간 버튼: '기본'은 카드와 같은 구간, 나머지는 마지막 관측일 기준 */
+const ZR_D=[['','기본'],['m3','3개월'],['m6','6개월'],['y1','1년'],['y2','2년'],['y3','3년'],['y5','5년']];
+const ZR={D:ZR_D,W:ZR_D,M:[['','기본'],['y1','1년'],['y2','2년'],['y3','3년'],['y5','5년'],['y10','10년']],
+  Q:[['','기본'],['y3','3년'],['y5','5년'],['y10','10년']],A:[['','기본'],['y10','10년'],['all','전체']]};
+/* 장기 시계열(data/hist/)은 확대 보기를 열 때만 해당 지표 파일을 받아 온다 */
+const histFile=sid=>{let h=0x811c9dc5;for(const b of new TextEncoder().encode(sid)){h^=b;h=Math.imul(h,0x01000193)>>>0;}
+  return sid.replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40)+'-'+h.toString(16).padStart(8,'0')+'.json';};
+const longCache=new Map();
+const fetchLong=sid=>{if(!longCache.has(sid))longCache.set(sid,fetch('./data/hist/'+histFile(sid)+'?v='+encodeURIComponent((lastData&&lastData.updated_at_utc)||''))
+  .then(r=>r.ok?r.json():null).then(j=>j&&Array.isArray(j.h)?j.h:null).catch(()=>null));return longCache.get(sid);};
+const rowFor=(data,id)=>{getSeries(data,'',{});for(const k of String(id).split('|')){const r=data._idx.get(k);if(r&&Array.isArray(r.history)&&r.history.length)return r;}return null;};
+async function withLong(spec,data){
+  getSeries(data,'',{});const idx=new Map(data._idx);
+  await Promise.all(spec.series.map(async s=>{const row=rowFor(data,s.id);if(!row)return;const h=await fetchLong(row.series);if(!h||!h.length)return;
+    const m=new Map(h.map(([d,v])=>[norm(d),{date:d,value:v}]));row.history.forEach(p=>m.set(norm(p.date),p));
+    idx.set(row.series,{...row,history:[...m.entries()].sort((a,b)=>a[0]<b[0]?-1:1).map(e=>e[1])});}));
+  return {...data,_idx:idx};
 }
-function closeZoom(){
+let zs=null;
+const zrSaved=()=>{try{return localStorage.getItem('econ-zr')||'';}catch(e){return '';}};
+function clearZoom(){
   Object.keys(charts).filter(k=>k.startsWith('z-')).forEach(k=>{charts[k].destroy();delete charts[k];});
   Object.keys(resets).filter(k=>k.startsWith('z-')).forEach(k=>delete resets[k]);
   zbox.querySelectorAll('.card').forEach(e=>{if(io)io.unobserve(e);lazy.delete(e);});
-  zbox.innerHTML='';zm.classList.remove('on');document.body.style.overflow='';
+  zbox.innerHTML='';
 }
+function drawZoom(){
+  const spec=CARDS.find(c=>c.id===zs.id);if(!spec)return;
+  const opts=spec.pm?[]:(ZR[spec.freq]||ZR.M);
+  zr.innerHTML=opts.map(([k,l])=>'<button type="button" data-w="'+k+'"'+(k===zs.win?' class="on"':'')+'>'+l+'</button>').join('');
+  const on=zr.querySelector('.on');if(on)on.scrollIntoView({inline:'nearest',block:'nearest'});
+  clearZoom();
+  drawCard({...spec,id:'z-'+spec.id,box:'zbox',zoom:true,win:zs.win?zs.win:spec.win},zs.data||lastData);
+}
+function openZoom(id){
+  const spec=CARDS.find(c=>c.id===id);if(!spec||!lastData)return;
+  const saved=zrSaved(),opts=spec.pm?[]:(ZR[spec.freq]||ZR.M);
+  zs={id,win:opts.some(o=>o[0]===saved)?saved:'',data:null};
+  zm.classList.add('on');document.body.style.overflow='hidden';
+  drawZoom();
+  if(!spec.pm){const base=lastData;withLong(spec,base).then(d=>{if(zs&&zs.id===id&&lastData===base){zs.data=d;drawZoom();}});}
+}
+function closeZoom(){
+  clearZoom();zs=null;zr.innerHTML='';zm.classList.remove('on');document.body.style.overflow='';
+}
+zr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!zs)return;zs.win=b.dataset.w;
+  try{localStorage.setItem('econ-zr',zs.win);}catch(_){}drawZoom();});
 document.getElementById('zmX').onclick=closeZoom;
 document.getElementById('zmBg').onclick=closeZoom;
 document.addEventListener('click',e=>{
@@ -845,7 +892,9 @@ async function load(){
     if(!res.ok)throw Error('HTTP '+res.status);
     const data=await res.json();
     showStatus(data);
+    longCache.clear();
     lastData=data;render();
+    if(zs){const id=zs.id;closeZoom();openZoom(id);}
     lastLoad=Date.now();
   }catch(err){
     const n=document.getElementById('notice');n.textContent='데이터를 불러오지 못했습니다 ('+err.message+'). 새로고침해 주세요.';n.classList.add('on');

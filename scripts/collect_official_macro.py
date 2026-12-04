@@ -24,8 +24,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "official-macro.json"
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", "Accept": "*/*"}
-# How many observations to keep per frequency (enough for 1y charts and YoY maths).
+# How many observations to keep per frequency in the main file (cards: 1y charts and YoY maths).
 CAP = {"D": 270, "W": 60, "M": 40, "Q": 24, "A": 15}
+# Long history kept per series in data/hist/ (loaded lazily by the zoom popup's range buttons).
+LONG = {"D": 1300, "W": 270, "M": 132, "Q": 48, "A": 30}
+LONG_DAYS = 365 * 5 + 15  # daily look-back for long history (~5 years)
+HIST = ROOT / "data" / "hist"
 WORKERS = 6
 
 
@@ -63,7 +67,8 @@ def get_text(url: str, timeout: int = 20) -> str:
 # ----------------------------------------------------------------- FRED ----
 def fetch_fred(spec, key):
     series_id = spec["id"]
-    cap = CAP.get(spec.get("freq", "M"), 40)
+    freq = spec.get("freq", "M")
+    cap = LONG.get(freq, 132)
     label, unit = spec.get("name", series_id), spec.get("unit", "")
     api_error = "FRED_API_KEY missing or invalid format"
     if len(key) == 32 and key.isalnum() and key.islower():
@@ -78,7 +83,7 @@ def fetch_fred(spec, key):
                 history = [{"date": x["date"], "value": float(x["value"])} for x in reversed(valid)][-cap:]
                 last = history[-1]
                 return {"name": label, "series": series_id, "date": last["date"], "value": last["value"],
-                        "unit": unit, "source": "FRED", "history": history}
+                        "unit": unit, "source": "FRED", "history": history, "_freq": freq}
             api_error = "API returned no usable observations"
         except Exception as exc:  # fall back to the public CSV endpoint
             api_error = str(exc)
@@ -92,7 +97,7 @@ def fetch_fred(spec, key):
     history = [{"date": x[date_key], "value": float(x[series_id])} for x in valid[-cap:]]
     last = history[-1]
     return {"name": label, "series": series_id, "date": last["date"], "value": last["value"],
-            "unit": unit, "source": "FRED", "history": history}
+            "unit": unit, "source": "FRED", "history": history, "_freq": freq}
 
 
 def collect_fred():
@@ -131,24 +136,35 @@ def period(cycle, d):
     return d.strftime("%Y%m")
 
 
-def fetch_ecos(spec, key):
+def _plus_years(d, n):
+    try:
+        return d.replace(year=d.year + n)
+    except ValueError:  # 29 Feb
+        return d.replace(year=d.year + n, day=28)
+
+
+def fetch_ecos(spec, key, backfill=False):
     stat = str(spec["stat_code"])
     cycle = str(spec.get("cycle", "M")).upper()
     today = date.today()
-    lookback = {"D": 365, "M": 365 * 3, "Q": 365 * 6, "A": 365 * 16}.get(cycle, 365 * 3)
+    # Daily series: the regular run reads one year; a one-off backfill reads ~5 years
+    # (the long history is then kept in data/hist/ and extended incrementally).
+    lookback = {"D": LONG_DAYS if backfill else 365, "M": 365 * 11, "Q": 365 * 12, "A": 365 * 31}.get(cycle, 365 * 3)
     window_start = today - timedelta(days=lookback)
     item_codes = [str(spec.get("item_code" + str(i), "")) for i in range(1, 5)]
     last_item = max((i for i, v in enumerate(item_codes) if v), default=-1)
-    if cycle == "D":
-        # ECOS returns at most 100 rows per request: split into 90-day windows.
-        segments, cursor = [], window_start
-        while cursor <= today:
-            seg_end = min(cursor + timedelta(days=89), today)
-            segments.append((period(cycle, cursor), period(cycle, seg_end)))
-            cursor = seg_end + timedelta(days=1)
-    else:
+    if spec.get("start_dt") or spec.get("end_dt"):
         segments = [(str(spec.get("start_dt") or period(cycle, window_start)),
                      str(spec.get("end_dt") or period(cycle, today)))]
+    else:
+        # ECOS returns at most 100 rows per request: split the window accordingly.
+        step = {"D": lambda d: d + timedelta(days=89), "M": lambda d: _plus_years(d, 8) - timedelta(days=1),
+                "Q": lambda d: _plus_years(d, 24) - timedelta(days=1)}.get(cycle)
+        segments, cursor = [], window_start
+        while cursor <= today:
+            seg_end = min(step(cursor), today) if step else today
+            segments.append((period(cycle, cursor), period(cycle, seg_end)))
+            cursor = seg_end + timedelta(days=1)
     valid = []
     for seg_start, seg_end in segments:
         parts = ["StatisticSearch", key, "json", "kr", "1", "100", stat, cycle, seg_start, seg_end] + item_codes[:last_item + 1]
@@ -162,15 +178,18 @@ def fetch_ecos(spec, key):
     valid.sort(key=lambda x: x.get("TIME", ""))
     if not valid:
         raise RuntimeError("no observations returned")
-    cap = CAP.get(cycle, 40)
-    history = [{"date": x.get("TIME", ""), "value": float(str(x["DATA_VALUE"]).replace(",", ""))} for x in valid[-cap:]]
+    cap = LONG.get(cycle, 132)
+    dedup = {x.get("TIME", ""): float(str(x["DATA_VALUE"]).replace(",", "")) for x in valid}
+    history = [{"date": k, "value": dedup[k]} for k in sorted(dedup)][-cap:]
     last = history[-1]
     return {"name": str(spec.get("name", stat)), "series": str(spec.get("series_id", stat)),
             "date": last["date"], "value": last["value"], "unit": str(spec.get("unit", "")),
-            "source": "ECOS", "history": history}
+            "source": "ECOS", "history": history, "_freq": cycle}
 
 
-def collect_ecos():
+def collect_ecos(store=None, meta=None):
+    store = store if store is not None else {}
+    meta = meta if meta is not None else {}
     key = os.environ.get("ECOS_API_KEY", "").strip()
     raw = os.environ.get("ECOS_SERIES_JSON", "").strip()
     if not raw:
@@ -188,11 +207,30 @@ def collect_ecos():
     if not specs:
         return [], "No ECOS series configured"
 
+    tried = meta.setdefault("ecos_backfill", {})
+    today = date.today()
+    need_from = (today - timedelta(days=LONG_DAYS - 45)).strftime("%Y%m%d")
+    retry_before = (today - timedelta(days=30)).isoformat()
+
+    def needs_backfill(spec):
+        if str(spec.get("cycle", "M")).upper() != "D":
+            return False
+        sid = str(spec.get("series_id", spec.get("stat_code")))
+        dates = (store.get(sid) or {}).get("h") or {}
+        if dates and min(dates) <= need_from:
+            return False
+        return tried.get(sid, "") < retry_before  # at most one attempt a month
+
     def work(spec):
+        sid = str(spec.get("series_id", spec.get("stat_code")))
+        backfill = needs_backfill(spec)
         try:
-            return fetch_ecos(spec, key), None
+            row = fetch_ecos(spec, key, backfill=backfill)
+            if backfill:
+                tried[sid] = today.isoformat()
+            return row, None
         except Exception as exc:
-            return None, f'{spec.get("series_id", spec.get("stat_code"))}: {exc}'
+            return None, f'{sid}: {exc}'
 
     with ThreadPoolExecutor(WORKERS) as pool:
         results = list(pool.map(work, specs))
@@ -210,7 +248,7 @@ def fetch_yahoo(spec):
     payload, err = None, None
     for attempt, host in enumerate(("query1", "query2", "query1")):
         try:
-            payload = get_json(f"https://{host}.finance.yahoo.com/v8/finance/chart/{sym}?range=1y&interval=1d")
+            payload = get_json(f"https://{host}.finance.yahoo.com/v8/finance/chart/{sym}?range=5y&interval=1d")
             break
         except Exception as exc:  # rate limited: back off, try sibling host
             err = exc
@@ -232,7 +270,7 @@ def fetch_yahoo(spec):
 
 def fetch_naver(spec):
     end = date.today()
-    start = end - timedelta(days=400)
+    start = end - timedelta(days=LONG_DAYS)
     url = ("https://api.finance.naver.com/siseJson.naver?" + urllib.parse.urlencode({
         "symbol": spec["symbol"], "requestType": "1", "timeframe": "day",
         "startTime": start.strftime("%Y%m%d"), "endTime": end.strftime("%Y%m%d")}))
@@ -247,11 +285,11 @@ def fetch_naver(spec):
 def finish_market(spec, hist, source):
     if not hist:
         raise RuntimeError("no observations returned")
-    cap = CAP["D"]
+    cap = LONG["D"]
     history = [{"date": k, "value": hist[k]} for k in sorted(hist)][-cap:]
     last = history[-1]
     return {"name": spec.get("name", spec["id"]), "series": spec["id"], "date": last["date"],
-            "value": last["value"], "unit": "", "source": source, "history": history}
+            "value": last["value"], "unit": "", "source": source, "history": history, "_freq": "D"}
 
 
 def _num(v):
@@ -262,7 +300,7 @@ def fetch_naver_world(spec):
     """Naver world indices / FX / commodities (JSON). Tries two known endpoint families."""
     kind, code = spec["naver"]
     end = date.today()
-    start = end - timedelta(days=400)
+    start = end - timedelta(days=LONG_DAYS)
     hist, errs = {}, []
     if kind in ("index", "stock"):
         try:
@@ -275,7 +313,7 @@ def fetch_naver_world(spec):
     if not hist:
         try:
             size = None
-            for page in range(1, 40):
+            for page in range(1, 60):
                 payload = None
                 for sz in ((size,) if size else (60, 30, 20, 10)):
                     for base in ("https://m.stock.naver.com/front-api/marketIndex/prices?" + urllib.parse.urlencode({
@@ -311,6 +349,22 @@ def fetch_naver_world(spec):
     return finish_market(spec, hist, "Naver")
 
 
+def fetch_coinbase(spec):
+    """Coinbase Exchange daily candles (UTC days); 300 candles per request, ~5 years in total."""
+    end = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    cursor = end - timedelta(days=LONG_DAYS)
+    hist = {}
+    while cursor < end:
+        seg_end = min(cursor + timedelta(days=299), end)
+        url = (f"https://api.exchange.coinbase.com/products/{urllib.parse.quote(spec['coinbase'], safe='-')}/candles?"
+               + urllib.parse.urlencode({"granularity": 86400, "start": cursor.isoformat(), "end": seg_end.isoformat()}))
+        for row in get_json(url) or []:
+            hist[datetime.fromtimestamp(row[0], tz=timezone.utc).strftime("%Y-%m-%d")] = float(row[4])
+        cursor = seg_end
+        time.sleep(0.4)
+    return finish_market(spec, hist, "Coinbase")
+
+
 def fetch_coingecko(spec):
     url = (f"https://api.coingecko.com/api/v3/coins/{spec['coingecko']}/market_chart?"
            "vs_currency=usd&days=365&interval=daily")
@@ -323,7 +377,7 @@ def fetch_coingecko(spec):
 
 def fetch_stooq(spec):
     end = date.today()
-    start = end - timedelta(days=400)
+    start = end - timedelta(days=LONG_DAYS)
     url = "https://stooq.com/q/d/l/?" + urllib.parse.urlencode({
         "s": spec["stooq"], "i": "d", "d1": start.strftime("%Y%m%d"), "d2": end.strftime("%Y%m%d")})
     text = get_text(url)
@@ -345,6 +399,11 @@ def fetch_market(spec):
     if spec.get("src") == "naver":
         return fetch_naver(spec)
     errors = []
+    if spec.get("coinbase"):
+        try:
+            return fetch_coinbase(spec)
+        except Exception as exc:
+            errors.append(f"coinbase {exc}")
     if spec.get("coingecko"):
         try:
             row = fetch_coingecko(spec)
@@ -395,7 +454,8 @@ def collect_market():
 def fetch_kosis(spec, key):
     params = {"method": "getList", "apiKey": key, "itmId": spec.get("itmId", "ALL"), "objL1": spec.get("objL1", "ALL"),
               "objL2": spec.get("objL2", ""), "format": "json", "jsonVD": "Y", "prdSe": spec.get("prdSe", "Y"),
-              "newEstPrdCnt": spec.get("count", 12), "orgId": spec["orgId"], "tblId": spec["tblId"]}
+              "newEstPrdCnt": max(int(spec.get("count", 12)), {"M": 132, "Q": 48}.get(spec.get("prdSe", "Y"), 0)),
+              "orgId": spec["orgId"], "tblId": spec["tblId"]}
     payload = get_json("https://kosis.kr/openapi/Param/statisticsParameterData.do?" + urllib.parse.urlencode(params))
     if isinstance(payload, dict):
         raise RuntimeError(f"{payload.get('err', '')} {payload.get('errMsg', '')}".strip() or "unexpected response")
@@ -409,8 +469,9 @@ def fetch_kosis(spec, key):
         raise RuntimeError("no observations returned")
     history = [{"date": k, "value": hist[k]} for k in sorted(hist)]
     last = history[-1]
+    freq = {"Y": "A", "H": "Q"}.get(spec.get("prdSe", "Y"), spec.get("prdSe", "Y"))
     return {"name": spec.get("name", spec["id"]), "series": spec["id"], "date": last["date"], "value": last["value"],
-            "unit": "", "source": "KOSIS", "history": history}
+            "unit": "", "source": "KOSIS", "history": history, "_freq": freq}
 
 
 def collect_kosis():
@@ -607,6 +668,80 @@ def settle(prev_rows, prev_at, fresh, status, now, key):
     return prev_rows, prev_at, "REFRESH FAILED; retained previous data — " + status
 
 
+# ---------------------------------------------------------- long store ----
+def hist_file(sid: str) -> str:
+    """File name for a series' long history; index.html computes the same name (FNV-1a 32)."""
+    h = 0x811C9DC5
+    for b in sid.encode("utf-8"):
+        h = ((h ^ b) * 0x01000193) & 0xFFFFFFFF
+    return re.sub(r"[^A-Za-z0-9]+", "_", sid).strip("_")[:40] + f"-{h:08x}.json"
+
+
+def load_long():
+    store, meta = {}, {}
+    if HIST.exists():
+        for f in HIST.glob("*.json"):
+            try:
+                j = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if f.name == "_meta.json":
+                meta = j
+            elif isinstance(j, dict) and j.get("s"):
+                store[j["s"]] = {"f": j.get("f", "D"), "h": {d: v for d, v in j.get("h", [])}}
+    return store, meta
+
+
+def _sig(v):
+    return float(f"{v:.8g}")
+
+
+def update_long(store, rows):
+    """Merge fresh (long) histories into the store; return the ids that were touched."""
+    touched = set()
+    for r in rows:
+        freq = r.get("_freq")
+        if not freq or not r.get("history"):
+            continue
+        sid = str(r["series"])
+        ent = store.setdefault(sid, {"f": freq, "h": {}})
+        ent["f"] = freq
+        ent["h"].update({str(h["date"]): _sig(h["value"]) for h in r["history"]})
+        keep = sorted(ent["h"])[-LONG.get(freq, 132):]
+        ent["h"] = {d: ent["h"][d] for d in keep}
+        touched.add(sid)
+    return touched
+
+
+def write_long(store, meta, touched):
+    HIST.mkdir(parents=True, exist_ok=True)
+    names = {}
+    for sid in sorted(store):
+        name = hist_file(sid)
+        if name in names and names[name] != sid:
+            print(f"WARNING: history file collision {sid} / {names[name]}")
+            continue
+        names[name] = sid
+        if sid not in touched:
+            continue
+        ent = store[sid]
+        text = json.dumps({"s": sid, "f": ent["f"], "h": [[d, ent["h"][d]] for d in sorted(ent["h"])]},
+                          ensure_ascii=False, separators=(",", ":")) + "\n"
+        path = HIST / name
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
+            path.write_text(text, encoding="utf-8")
+    (HIST / "_meta.json").write_text(json.dumps(meta, ensure_ascii=False, sort_keys=True, indent=1) + "\n", encoding="utf-8")
+
+
+def trim_main(rows):
+    """Main file keeps a compact window per frequency; the long history lives in data/hist/."""
+    for r in rows:
+        freq = r.pop("_freq", None)
+        if freq and r.get("history"):
+            r["history"] = r["history"][-CAP.get(freq, 40):]
+    return rows
+
+
 # ----------------------------------------------------------------- main ----
 def merge(previous_rows, fresh_rows):
     merged = {str(r.get("series")): r for r in previous_rows}
@@ -625,10 +760,15 @@ def main():
     previous["fiscal"] = [r for r in previous.get("fiscal", []) if not str(r.get("series", "")).startswith("OF:EP:")]
 
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    store, meta = load_long()
     fred, fred_status = collect_fred()
-    ecos, ecos_status = collect_ecos()
+    ecos, ecos_status = collect_ecos(store, meta)
     market, market_status = collect_market()
     kosis, kosis_status = collect_kosis()
+    touched = update_long(store, fred + ecos + market + kosis)
+    write_long(store, meta, touched)
+    for rows in (fred, ecos, market, kosis):
+        trim_main(rows)
     fiscal, fiscal_status = collect_fiscal(previous.get("fiscal", []))
     kalshi_rows, kalshi_status = collect_kalshi(previous.get("kalshi", []))
     kalshi_at = now if not kalshi_status.startswith(("SKIPPED", "REFRESH FAILED")) else previous.get("kalshi_updated_at_utc", "")
@@ -684,6 +824,7 @@ def main():
     }
     # Compact JSON keeps the file small for mobile downloads.
     OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"Long history: {len(store)} series in {HIST} ({len(touched)} refreshed)")
     print(f"Wrote {OUT}: FRED={len(fred_rows)} (fresh {len(fred)}), ECOS={len(ecos_rows)} (fresh {len(ecos)}), MARKET={len(market_rows)} (fresh {len(market)}), KOSIS={len(kosis_rows)}, FISCAL={len(fiscal_rows)}")
 
 
