@@ -37,7 +37,14 @@ h2 small{font-weight:600;font-size:12px;color:#6b7a72;letter-spacing:-.02em}
 .card.scrub{border-color:#b8dfcb}
 .head{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
 .title{font-size:12.5px;font-weight:700;letter-spacing:-.03em;line-height:1.25}
-.when{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.when{font-size:10.5px;color:var(--muted);white-space:nowrap;margin-left:auto}
+.head .x{flex:none;align-self:center;border:0;background:none;color:#a3ada7;font:700 12px var(--sans);line-height:1;padding:3px 1px 3px 4px;margin:-3px -3px -3px 0;cursor:pointer}
+.head .x:active{color:var(--red)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:40;display:flex;align-items:center;gap:12px;
+  background:#1d2a23;color:#fff;border-radius:999px;padding:9px 10px 9px 16px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.2s;white-space:nowrap;max-width:94vw}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast span{overflow:hidden;text-overflow:ellipsis}
+.toast button{flex:none;border:0;background:#00a875;color:#fff;font:700 12.5px var(--sans);border-radius:999px;padding:5px 11px;cursor:pointer}
 .vals{display:flex;flex-direction:column;margin:1px 0 0}
 .vals.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
 .big{font-size:21px;font-weight:900;letter-spacing:-.05em;line-height:1.15}
@@ -722,7 +729,7 @@ function drawPM(spec,data){
   const ct=(ord[0].close_time||'').slice(0,10);
   const rep=spec.lines?[]:repAt(ord);
   const lineRows=spec.lines?ord.slice().sort((x,y)=>y.value-x.value).slice(0,spec.lines):ord;
-  el.innerHTML='<div class="head"><div class="title">'+spec.title+'</div><div class="when">'+(ct?whenLabel(ct,'D')+' 마감':'')+'</div></div>'+(spec.lines?'':'<div style="font-size:12px;color:#5f6b64;margin:2px 2px 4px">대표 · <b>'+(rep.length?rep[rep.length-1].name:'-')+'</b> <strong style="color:#006b49;font-size:15px">'+(rep.length?Math.round(rep[rep.length-1].v):'-')+'%</strong></div>')+'<div class="pm">'+ord.map(r=>{
+  el.innerHTML='<div class="head"><div class="title">'+spec.title+'</div><div class="when">'+(ct?whenLabel(ct,'D')+' 마감':'')+'</div>'+'<button type="button" class="x" data-hide="'+String(spec.id).replace(/^z-/,'')+'" aria-label="이 지표 빼기" title="이 지표 빼기">✕</button>'+'</div>'+(spec.lines?'':'<div style="font-size:12px;color:#5f6b64;margin:2px 2px 4px">대표 · <b>'+(rep.length?rep[rep.length-1].name:'-')+'</b> <strong style="color:#006b49;font-size:15px">'+(rep.length?Math.round(rep[rep.length-1].v):'-')+'%</strong></div>')+'<div class="pm">'+ord.map(r=>{
     const h=r.history||[],p=h.length>1?h[h.length-2].value:null,dv=p==null?null:Math.round((r.value-p)*10)/10;
     const col=PMC[ord.indexOf(r)%PMC.length];
     return '<a class="r" href="'+KLINK(r)+'" target="_blank" rel="noopener" title="거래 '+fmtUsd(Number(r.volume_usd)||0)+' · Kalshi 원본 차트 열기"><span><u style="background:'+col+'"></u>'+r.name+'</span><div class="t"><i style="width:'+Math.max(2,r.value/mx*100)+'%;background:'+col+'"></i></div><b>'+Math.round(r.value)+'%'+(dv?'<em class="d '+(dv>0?'u':'n')+'">'+(dv>0?'▲':'▼')+Math.abs(dv)+'</em>':'')+'</b></a>';}).join('')+'</div>'+(days>1?'<div class="chart pmc"><canvas></canvas></div>':'')+'<div class="pm-f"><a href="'+KLINK(ord[0])+'" target="_blank" rel="noopener">Kalshi 원본 ↗</a> · '+(spec.note||'확률(%)')+' · 거래 '+fmtUsd(vol)+' · '+(days>1?'일별 추이 '+days+'일':'오늘부터 매일 기록 · 그래프는 2일째부터')+'</div>';
@@ -767,7 +774,7 @@ function drawCard(spec,data){
   const arrs=sets.map(s=>{const m=new Map(s.pts.map(p=>[p.t,p.v]));return labels.map(t=>m.has(t)?m.get(t):null);});
   const lastLabel=sets[0].pts[sets[0].pts.length-1].t;
   const longSpan=labels.length>1&&Date.parse(labels[labels.length-1])-Date.parse(labels[0])>400*864e5;
-  el.innerHTML='<div class="head"><div class="title">'+spec.title+'</div><div class="when"></div></div><div class="vals'+(sets.length>2?' g2':'')+'"></div><div class="chart"><canvas></canvas></div>';
+  el.innerHTML='<div class="head"><div class="title">'+spec.title+'</div><div class="when"></div>'+'<button type="button" class="x" data-hide="'+String(spec.id).replace(/^z-/,'')+'" aria-label="이 지표 빼기" title="이 지표 빼기">✕</button>'+'</div><div class="vals'+(sets.length>2?' g2':'')+'"></div><div class="chart"><canvas></canvas></div>';
   const whenEl=el.querySelector('.when'),valsEl=el.querySelector('.vals');
   const reset=()=>{whenEl.textContent=whenLabel(lastLabel,spec.freq);valsEl.innerHTML=valsInner(spec,sets,arrs,labels.length-1,false);el.classList.remove('scrub');const ch=charts[spec.id];if(ch&&ch.getActiveElements().length){ch.setActiveElements([]);ch.update('none');}};
   const show=idx=>{whenEl.textContent=whenLabel(labels[idx],spec.freq);valsEl.innerHTML=valsInner(spec,sets,arrs,idx,true);el.classList.add('scrub');};
@@ -844,7 +851,25 @@ zr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!zs)re
   try{localStorage.setItem('econ-zr',zs.win);}catch(_){}drawZoom();});
 document.getElementById('zmX').onclick=closeZoom;
 document.getElementById('zmBg').onclick=closeZoom;
+/* 카드 ✕: 바로 지표 빼기 (+되돌리기) */
+const toast=document.createElement('div');toast.className='toast';document.body.appendChild(toast);let toastT=0;
+function showToast(msg,undo){
+  toast.innerHTML='<span></span><button type="button">되돌리기</button>';toast.firstChild.textContent=msg;
+  toast.lastChild.onclick=()=>{toast.classList.remove('on');undo();};
+  toast.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toast.classList.remove('on'),5000);
+}
+function hideCard(id){
+  const spec=CARDS.find(c=>c.id===id);if(!spec||!sel.has(id))return;
+  if(zs)closeZoom();
+  sel.delete(id);saveSel();
+  if(charts[id]){charts[id].destroy();delete charts[id];}delete resets[id];
+  const el=document.getElementById('c-'+id);if(el){if(io)io.unobserve(el);lazy.delete(el);el.remove();}
+  spy();
+  showToast('‘'+spec.title+'’ 뺌',()=>{const y=scrollY;sel.add(id);saveSel();render();scrollTo(0,y);});
+}
 document.addEventListener('click',e=>{
+  const hb=e.target.closest('[data-hide]');
+  if(hb){e.preventDefault();e.stopPropagation();hideCard(hb.dataset.hide);return;}
   const card=e.target.closest('.card[id^="c-"]');
   if(!card||card.closest('#zbox'))return;
   if(e.target.closest('a,label,button,.chart'))return;   /* 차트 터치는 스크럽용 */
