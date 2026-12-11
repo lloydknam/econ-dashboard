@@ -1109,7 +1109,7 @@ function monthPoints(pick,period){
   if(!pick)return [];
   const pts=getSeries(lastData,pick.ser.id,{...pick.spec,win:period});
   const m=new Map();
-  pts.forEach(p=>{const k=String(p.t).slice(0,7);if(/^\\d{4}-\\d{2}$/.test(k)&&Number.isFinite(p.v))m.set(k,p.v);});
+  pts.forEach(p=>{const k=String(p.t).slice(0,7);if(k.length===7&&k.charAt(4)==='-'&&Number.isFinite(p.v))m.set(k,p.v);});
   return [...m.entries()].sort((x,y)=>x[0].localeCompare(y[0])).map(([t,v])=>({t,v}));
 }
 function compareStats(xs,ys){
@@ -1124,6 +1124,7 @@ function compareStats(xs,ys){
 }
 function runCompare(){
   if(!lastData)return;
+  if(compareChart){compareChart.destroy();compareChart=null;}
   const pa=comparePick(document.getElementById('compareA').value),pb=comparePick(document.getElementById('compareB').value);
   const period=document.getElementById('comparePeriod').value;
   const wrap=document.getElementById('compareChartWrap'),stats=document.getElementById('compareResults');
