@@ -263,6 +263,19 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(8,134,93,.35);outlin
  .compare-chart{height:250px}
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js" defer></script>
+<style>
+/* Design refinement: editorial hierarchy, restrained surfaces, responsive analysis controls */
+.compare-panel{border-color:#dce7df;box-shadow:0 8px 28px rgba(28,55,39,.055);padding:18px}
+.compare-panel .compare-field label{letter-spacing:.035em}
+.compare-panel select:focus-visible,.compare-run:focus-visible,.viz-tab:focus-visible{outline:3px solid #9bcbb4;outline-offset:2px}
+.compare-views{display:flex;gap:7px;flex-wrap:wrap;margin-top:15px;padding-bottom:10px;border-bottom:1px solid #e8eee9}
+.viz-tab{border:1px solid #dfe8e2;background:#fff;color:#64746a;border-radius:8px;padding:8px 12px;font:700 11px var(--sans);cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+.viz-tab[aria-pressed="true"]{background:#eaf4ee;border-color:#9fc9af;color:#086b4a}
+.compare-chart{min-height:260px}
+.compare-empty{border:1px dashed #dce6df}
+@media(max-width:700px){.compare-panel{padding:12px}.viz-tab{flex:1;padding:8px 7px;font-size:10px}.compare-views{gap:5px}}
+</style>
 </head>
 <body><div class="app">
 
@@ -315,6 +328,11 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(8,134,93,.35);outlin
     <div class="compare-stat"><small>변화량 상관계수</small><strong>—</strong><span>분석 대기</span></div>
     <div class="compare-stat"><small>공통 관측시점</small><strong>—</strong><span>분석 대기</span></div>
     <div class="compare-stat"><small>동행성 해석</small><strong>—</strong><span>분석 대기</span></div>
+  </div>
+  <div class="compare-views" role="group" aria-label="시각화 유형">
+    <button type="button" class="viz-tab" data-viz="line" aria-pressed="true">추세 비교</button>
+    <button type="button" class="viz-tab" data-viz="scatter" aria-pressed="false">산점도</button>
+    <button type="button" class="viz-tab" data-viz="heatmap" aria-pressed="false">상관관계 히트맵</button>
   </div>
   <div class="compare-chart" id="compareChartWrap"><div class="compare-empty">지표를 선택하고 ‘비교 분석’을 누르세요.</div></div>
 </div></section>
@@ -1079,18 +1097,16 @@ function showStatus(data){
   n.classList.toggle('on',bad.length>0);
 }
 
-let compareChart=null;
+let compareChart=null,compareEChart=null,compareView='line';
 const comparePalette=['#087fba','#bd8427'];
 function compareOptions(){
   const a=document.getElementById('compareA'),b=document.getElementById('compareB');
   if(!a||!b||!lastData)return;
-  const priorA=a.value,priorB=b.value;
-  const groups={};
+  const priorA=a.value,priorB=b.value,groups={};
   CARDS.filter(c=>!c.pm).forEach(c=>{
     const group=NAMES[c.box]||c.box;
     c.series.forEach((ser,i)=>{
-      const pts=getSeries(lastData,ser.id,{...c,win:'y3'});
-      if(!pts.length)return;
+      if(!getSeries(lastData,ser.id,{...c,win:'y3'}).length)return;
       (groups[group]||(groups[group]=[])).push({value:c.id+'::'+i,label:c.title+(c.series.length>1?' · '+ser.label:''),spec:c.id,index:i});
     });
   });
@@ -1107,8 +1123,7 @@ function comparePick(value){
 }
 function monthPoints(pick,period){
   if(!pick)return [];
-  const pts=getSeries(lastData,pick.ser.id,{...pick.spec,win:period});
-  const m=new Map();
+  const pts=getSeries(lastData,pick.ser.id,{...pick.spec,win:period}),m=new Map();
   pts.forEach(p=>{const k=String(p.t).slice(0,7);if(k.length===7&&k.charAt(4)==='-'&&Number.isFinite(p.v))m.set(k,p.v);});
   return [...m.entries()].sort((x,y)=>x[0].localeCompare(y[0])).map(([t,v])=>({t,v}));
 }
@@ -1120,38 +1135,84 @@ function compareStats(xs,ys){
   const ax=dx.reduce((a,v)=>a+v,0)/n,ay=dy.reduce((a,v)=>a+v,0)/n;
   const vx=dx.reduce((a,v)=>a+(v-ax)**2,0),vy=dy.reduce((a,v)=>a+(v-ay)**2,0);
   const cov=dx.reduce((a,v,i)=>a+(v-ax)*(dy[i]-ay),0);
-  return {r:vx&&vy?cov/Math.sqrt(vx*vy):null,n};
+  return {r:vx&&vy?cov/Math.sqrt(vx*vy):null,n,dx,dy};
+}
+function destroyCompareCharts(){
+  if(compareChart){compareChart.destroy();compareChart=null;}
+  if(compareEChart){compareEChart.dispose();compareEChart=null;}
+}
+function setCompareView(view){
+  compareView=view;
+  document.querySelectorAll('.viz-tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.viz===view)));
+  runCompare();
+}
+document.querySelectorAll('.viz-tab').forEach(b=>b.addEventListener('click',()=>setCompareView(b.dataset.viz)));
+function drawCompareHeatmap(period){
+  const wrap=document.getElementById('compareChartWrap');
+  if(typeof echarts==='undefined'){wrap.innerHTML='<div class="compare-empty">시각화 라이브러리를 불러오지 못했습니다. 새로고침해 주세요.</div>';return;}
+  const candidates=[];
+  CARDS.filter(c=>!c.pm).forEach(c=>c.series.forEach((ser,i)=>{
+    const pick={spec:c,ser},pts=monthPoints(pick,period);
+    if(pts.length>=5)candidates.push({label:c.title+(c.series.length>1?' · '+ser.label:''),pts});
+  }));
+  const selected=[document.getElementById('compareA').value,document.getElementById('compareB').value].map(comparePick).filter(Boolean);
+  selected.forEach(p=>{const pts=monthPoints(p,period),label=p.spec.title+(p.spec.series.length>1?' · '+p.ser.label:'');if(pts.length>=5&&!candidates.some(c=>c.label===label))candidates.unshift({label,pts});});
+  const items=candidates.slice(0,14),matrix=[];
+  for(let y=0;y<items.length;y++)for(let x=0;x<items.length;x++){
+    const ym=new Map(items[y].pts.map(p=>[p.t,p.v])),common=items[x].pts.filter(p=>ym.has(p.t)).map(p=>({a:p.v,b:ym.get(p.t)}));
+    const dx=[],dy=[];for(let i=1;i<common.length;i++){dx.push(common[i].a-common[i-1].a);dy.push(common[i].b-common[i-1].b);}
+    const n=Math.min(dx.length,dy.length);let r=0;
+    if(n>=3){const ax=dx.reduce((a,v)=>a+v,0)/n,ay=dy.reduce((a,v)=>a+v,0)/n;
+      const vx=dx.reduce((a,v)=>a+(v-ax)**2,0),vy=dy.reduce((a,v)=>a+(v-ay)**2,0);
+      r=vx&&vy?dx.reduce((a,v,i)=>a+(v-ax)*(dy[i]-ay),0)/Math.sqrt(vx*vy):0;}
+    matrix.push([x,y,Number(r.toFixed(2))]);
+  }
+  if(!items.length){wrap.innerHTML='<div class="compare-empty">상관관계를 계산할 시계열 자료가 충분하지 않습니다.</div>';return;}
+  wrap.innerHTML='<div id="compareECanvas" style="width:100%;height:'+Math.max(320,items.length*34+100)+'px"></div>';
+  compareEChart=echarts.init(document.getElementById('compareECanvas'));
+  compareEChart.setOption({tooltip:{position:'top',formatter:p=>items[p.data[1]].label+' × '+items[p.data[0]].label+'<br>변화량 상관계수: '+p.data[2]},grid:{top:12,left:155,right:20,bottom:95},
+    xAxis:{type:'category',data:items.map(x=>x.label),splitArea:{show:true},axisLabel:{interval:0,rotate:40,fontSize:10,color:'#596b60'}},
+    yAxis:{type:'category',data:items.map(x=>x.label),splitArea:{show:true},axisLabel:{fontSize:10,color:'#596b60'}},
+    visualMap:{min:-1,max:1,calculable:true,orient:'horizontal',left:'center',bottom:5,inRange:{color:['#c65d63','#f5f7f4','#16865d']}},
+    series:[{type:'heatmap',data:matrix,label:{show:items.length<=9,fontSize:9,color:'#25382d'},emphasis:{itemStyle:{shadowBlur:8,shadowColor:'rgba(0,0,0,.18)'}}}]});
+  addEventListener('resize',()=>compareEChart&&compareEChart.resize(),{once:true});
 }
 function runCompare(){
   if(!lastData)return;
-  if(compareChart){compareChart.destroy();compareChart=null;}
+  destroyCompareCharts();
   const pa=comparePick(document.getElementById('compareA').value),pb=comparePick(document.getElementById('compareB').value);
-  const period=document.getElementById('comparePeriod').value;
-  const wrap=document.getElementById('compareChartWrap'),stats=document.getElementById('compareResults');
+  const period=document.getElementById('comparePeriod').value,wrap=document.getElementById('compareChartWrap'),stats=document.getElementById('compareResults');
+  if(compareView==='heatmap'){drawCompareHeatmap(period);return;}
   if(!pa||!pb){wrap.innerHTML='<div class="compare-empty">비교할 수 있는 지표를 찾지 못했습니다.</div>';return;}
   if(pa.spec.id===pb.spec.id&&pa.ser.id===pb.ser.id){wrap.innerHTML='<div class="compare-empty">서로 다른 두 지표를 선택해 주세요.</div>';return;}
   const xa=monthPoints(pa,period),yb=monthPoints(pb,period),ym=new Map(yb.map(p=>[p.t,p.v]));
   const common=xa.filter(p=>ym.has(p.t)).map(p=>({t:p.t,a:p.v,b:ym.get(p.t)}));
   if(common.length<4){wrap.innerHTML='<div class="compare-empty">공통 관측시점이 부족합니다. 더 긴 분석 기간을 선택해 주세요.</div>';return;}
-  const avg=key=>common.reduce((z,p)=>z+p[key],0)/common.length;
-  const sd=key=>Math.sqrt(common.reduce((z,p)=>z+(p[key]-avg(key))**2,0)/common.length)||1;
+  const avg=key=>common.reduce((z,p)=>z+p[key],0)/common.length,sd=key=>Math.sqrt(common.reduce((z,p)=>z+(p[key]-avg(key))**2,0)/common.length)||1;
   const za=common.map(p=>(p.a-avg('a'))/sd('a')),zb=common.map(p=>(p.b-avg('b'))/sd('b'));
-  const stat=compareStats(common.map(p=>({v:p.a})),common.map(p=>({v:p.b})));
-  const r=stat.r,desc=r==null?'산출 불가':r>=.7?'강한 양(+)의 동행':r>=.3?'완만한 양(+)의 동행':r<=-.7?'강한 음(-)의 동행':r<=-.3?'완만한 음(-)의 동행':'뚜렷한 동행성 낮음';
-  const fmtVal=v=>Number(v).toLocaleString('ko-KR',{maximumFractionDigits:2});
+  const stat=compareStats(common.map(p=>({v:p.a})),common.map(p=>({v:p.b}))),r=stat.r;
+  const desc=r==null?'산출 불가':r>=.7?'강한 양(+)의 동행':r>=.3?'완만한 양(+)의 동행':r<=-.7?'강한 음(-)의 동행':r<=-.3?'완만한 음(-)의 동행':'뚜렷한 동행성 낮음';
   stats.innerHTML='<div class="compare-stat"><small>변화량 상관계수</small><strong>'+(r==null?'—':(r>0?'+':'')+r.toFixed(2))+'</strong><span>공통 관측시점 간 증감 기준</span></div>'+
     '<div class="compare-stat"><small>공통 관측시점</small><strong>'+common.length+'</strong><span>'+common[0].t+' ~ '+common[common.length-1].t+'</span></div>'+
     '<div class="compare-stat"><small>동행성 해석</small><strong style="font-size:14px">'+desc+'</strong><span>상관관계이며 인과관계는 아님</span></div>';
-  wrap.innerHTML='<canvas id="compareCanvas" aria-label="두 경제지표 표준화 흐름 비교 차트"></canvas>';
-  const ctx=document.getElementById('compareCanvas');
-  if(compareChart){compareChart.destroy();compareChart=null;}
-  compareChart=new Chart(ctx,{type:'line',data:{labels:common.map(p=>p.t),datasets:[
-    {label:pa.spec.title+(pa.spec.series.length>1?' · '+pa.ser.label:''),data:za,borderColor:comparePalette[0],backgroundColor:comparePalette[0],borderWidth:2,pointRadius:0,pointHitRadius:10,tension:.2},
-    {label:pb.spec.title+(pb.spec.series.length>1?' · '+pb.ser.label:''),data:zb,borderColor:comparePalette[1],backgroundColor:comparePalette[1],borderWidth:2,pointRadius:0,pointHitRadius:10,tension:.2}
-  ]},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
-    plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,boxWidth:8,font:{size:11,family:FONT}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y.toFixed(2)+'σ'}}},
-    scales:{x:{ticks:{color:'#68776e',font:{size:10},maxTicksLimit:8,maxRotation:0},grid:{display:false},border:{display:false}},
-      y:{title:{display:true,text:'표준점수 (σ)',font:{size:10}},ticks:{color:'#68776e',font:{size:10}},grid:{color:'#edf1ed'},border:{display:false}}}}});
+  if(compareView==='scatter'){
+    if(typeof echarts==='undefined'){wrap.innerHTML='<div class="compare-empty">ECharts를 불러오지 못했습니다.</div>';return;}
+    wrap.innerHTML='<div id="compareECanvas" style="width:100%;height:100%;min-height:260px"></div>';
+    compareEChart=echarts.init(document.getElementById('compareECanvas'));
+    compareEChart.setOption({tooltip:{trigger:'item',formatter:p=>p.data[2]+'<br>'+pa.spec.title+': '+p.data[0].toFixed(2)+'<br>'+pb.spec.title+': '+p.data[1].toFixed(2)},
+      grid:{left:55,right:20,top:20,bottom:45},xAxis:{name:pa.spec.title,type:'value',nameTextStyle:{fontSize:10},axisLabel:{fontSize:10}},
+      yAxis:{name:pb.spec.title,type:'value',nameTextStyle:{fontSize:10},axisLabel:{fontSize:10}},
+      series:[{type:'scatter',symbolSize:10,data:common.map(p=>[p.a,p.b,p.t]),itemStyle:{color:'#16865d',opacity:.72}}]});
+  }else{
+    wrap.innerHTML='<canvas id="compareCanvas" aria-label="두 경제지표 표준화 흐름 비교 차트"></canvas>';
+    compareChart=new Chart(document.getElementById('compareCanvas'),{type:'line',data:{labels:common.map(p=>p.t),datasets:[
+      {label:pa.spec.title+(pa.spec.series.length>1?' · '+pa.ser.label:''),data:za,borderColor:comparePalette[0],backgroundColor:comparePalette[0],borderWidth:2,pointRadius:0,pointHitRadius:10,tension:.2},
+      {label:pb.spec.title+(pb.spec.series.length>1?' · '+pb.ser.label:''),data:zb,borderColor:comparePalette[1],backgroundColor:comparePalette[1],borderWidth:2,pointRadius:0,pointHitRadius:10,tension:.2}
+    ]},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,boxWidth:8,font:{size:11,family:FONT}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y.toFixed(2)+'σ'}}},
+      scales:{x:{ticks:{color:'#68776e',font:{size:10},maxTicksLimit:8,maxRotation:0},grid:{display:false},border:{display:false}},
+        y:{title:{display:true,text:'표준점수 (σ)',font:{size:10}},ticks:{color:'#68776e',font:{size:10}},grid:{color:'#edf1ed'},border:{display:false}}}}});
+  }
 }
 document.getElementById('compareRun').addEventListener('click',runCompare);
 document.getElementById('comparePeriod').addEventListener('change',runCompare);
