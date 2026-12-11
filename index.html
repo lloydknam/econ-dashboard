@@ -213,6 +213,26 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(8,134,93,.35);outlin
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 </style>
+<style>
+/* ---- Category identity + chart actions ---- */
+.card{position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--section-accent,#07865d);opacity:.9}
+#fin{--section-accent:#087fba} #eco{--section-accent:#07865d}
+#mon{--section-accent:#7a62b7} #fis{--section-accent:#bd8427}
+#emp{--section-accent:#c45c72} #bud{--section-accent:#368a83}
+#pm{--section-accent:#bc6a2c} #us{--section-accent:#4268b5}
+#fin .card{--section-accent:#087fba} #eco .card{--section-accent:#07865d}
+#mon .card{--section-accent:#7a62b7} #fis .card{--section-accent:#bd8427}
+#emp .card{--section-accent:#c45c72} #bud .card{--section-accent:#368a83}
+#pm .card{--section-accent:#bc6a2c} #us .card{--section-accent:#4268b5}
+.head{min-height:25px}
+.zoom-btn{flex:none;border:1px solid #e2eae4;background:#f7faf8;color:#63736a;border-radius:7px;padding:4px 7px;font:700 10px var(--sans);line-height:1.2;cursor:pointer;white-space:nowrap}
+.zoom-btn:hover{background:#eaf4ee;border-color:#c7dfd0;color:#087b56}
+.zoom-btn:active{transform:scale(.97)}
+.card:hover .zoom-btn{border-color:#c8ddd0;color:#087b56}
+@media(max-width:700px){.zoom-btn{padding:4px 6px;font-size:9.5px}.card::before{width:2px}}
+@media(prefers-reduced-motion:reduce){.zoom-btn:active{transform:none}}
+</style>
 </head>
 <body><div class="app">
 
@@ -828,7 +848,7 @@ function drawPM(spec,data){
   const ct=(ord[0].close_time||'').slice(0,10);
   const rep=spec.lines?[]:repAt(ord);
   const lineRows=spec.lines?ord.slice().sort((x,y)=>y.value-x.value).slice(0,spec.lines):ord;
-  el.innerHTML='<div class="head"><div class="title">'+spec.title+'</div><div class="when">'+(ct?whenLabel(ct,'D')+' 마감':'')+'</div>'+'<button type="button" class="x" data-hide="'+String(spec.id).replace(/^z-/,'')+'" aria-label="이 지표 빼기" title="이 지표 빼기">✕</button>'+'</div>'+(spec.lines?'':'<div style="font-size:12px;color:#5f6b64;margin:2px 2px 4px">대표 · <b>'+(rep.length?rep[rep.length-1].name:'-')+'</b> <strong style="color:#006b49;font-size:15px">'+(rep.length?Math.round(rep[rep.length-1].v):'-')+'%</strong></div>')+'<div class="pm">'+ord.map(r=>{
+  el.innerHTML='<div class="head"><div class="title">'+spec.title+'</div><div class="when">'+(ct?whenLabel(ct,'D')+' 마감':'')+'</div>'+(spec.zoom?'':'<button type="button" class="zoom-btn" data-zoom="'+spec.id+'" aria-label="상세 차트 확대">상세 ↗</button>')+'<button type="button" class="x" data-hide="'+String(spec.id).replace(/^z-/,'')+'" aria-label="이 지표 빼기" title="이 지표 빼기">✕</button>'+'</div>'+(spec.lines?'':'<div style="font-size:12px;color:#5f6b64;margin:2px 2px 4px">대표 · <b>'+(rep.length?rep[rep.length-1].name:'-')+'</b> <strong style="color:#006b49;font-size:15px">'+(rep.length?Math.round(rep[rep.length-1].v):'-')+'%</strong></div>')+'<div class="pm">'+ord.map(r=>{
     const h=r.history||[],p=h.length>1?h[h.length-2].value:null,dv=p==null?null:Math.round((r.value-p)*10)/10;
     const col=PMC[ord.indexOf(r)%PMC.length];
     return '<a class="r" href="'+KLINK(r)+'" target="_blank" rel="noopener" title="거래 '+fmtUsd(Number(r.volume_usd)||0)+' · Kalshi 원본 차트 열기"><span><u style="background:'+col+'"></u>'+r.name+'</span><div class="t"><i style="width:'+Math.max(2,r.value/mx*100)+'%;background:'+col+'"></i></div><b>'+Math.round(r.value)+'%'+(dv?'<em class="d '+(dv>0?'u':'n')+'">'+(dv>0?'▲':'▼')+Math.abs(dv)+'</em>':'')+'</b></a>';}).join('')+'</div>'+(days>1?'<div class="chart pmc"><canvas></canvas></div>':'')+'<div class="pm-f"><a href="'+KLINK(ord[0])+'" target="_blank" rel="noopener">Kalshi 원본 ↗</a> · '+(spec.note||'확률(%)')+' · 거래 '+fmtUsd(vol)+' · '+(days>1?'일별 추이 '+days+'일':'오늘부터 매일 기록 · 그래프는 2일째부터')+'</div>';
@@ -873,7 +893,7 @@ function drawCard(spec,data){
   const arrs=sets.map(s=>{const m=new Map(s.pts.map(p=>[p.t,p.v]));return labels.map(t=>m.has(t)?m.get(t):null);});
   const lastLabel=sets[0].pts[sets[0].pts.length-1].t;
   const longSpan=labels.length>1&&Date.parse(labels[labels.length-1])-Date.parse(labels[0])>400*864e5;
-  el.innerHTML='<div class="head"><div class="title">'+spec.title+'</div><div class="when"></div>'+'<button type="button" class="x" data-hide="'+String(spec.id).replace(/^z-/,'')+'" aria-label="이 지표 빼기" title="이 지표 빼기">✕</button>'+'</div><div class="vals'+(sets.length>2?' g2':'')+'"></div><div class="chart"><canvas></canvas></div>';
+  el.innerHTML='<div class="head"><div class="title">'+spec.title+'</div><div class="when"></div>'+(spec.zoom?'':'<button type="button" class="zoom-btn" data-zoom="'+spec.id+'" aria-label="상세 차트 확대">확대 ↗</button>')+'<button type="button" class="x" data-hide="'+String(spec.id).replace(/^z-/,'')+'" aria-label="이 지표 빼기" title="이 지표 빼기">✕</button>'+'</div><div class="vals'+(sets.length>2?' g2':'')+'"></div><div class="chart"><canvas></canvas></div>';
   const whenEl=el.querySelector('.when'),valsEl=el.querySelector('.vals');
   const reset=()=>{whenEl.textContent=whenLabel(lastLabel,spec.freq);valsEl.innerHTML=valsInner(spec,sets,arrs,labels.length-1,false);el.classList.remove('scrub');const ch=charts[spec.id];if(ch&&ch.getActiveElements().length){ch.setActiveElements([]);ch.update('none');}};
   const show=idx=>{whenEl.textContent=whenLabel(labels[idx],spec.freq);valsEl.innerHTML=valsInner(spec,sets,arrs,idx,true);el.classList.add('scrub');};
@@ -967,6 +987,8 @@ function hideCard(id){
   showToast('‘'+spec.title+'’ 뺌',()=>{const y=scrollY;sel.add(id);saveSel();render();scrollTo(0,y);});
 }
 document.addEventListener('click',e=>{
+  const zb=e.target.closest('[data-zoom]');
+  if(zb){e.preventDefault();e.stopPropagation();openZoom(zb.dataset.zoom);return;}
   const hb=e.target.closest('[data-hide]');
   if(hb){e.preventDefault();e.stopPropagation();hideCard(hb.dataset.hide);return;}
   const card=e.target.closest('.card[id^="c-"]');
