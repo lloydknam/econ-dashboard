@@ -113,6 +113,11 @@ h2 small{font-weight:600;font-size:12px;color:#6b7a72;letter-spacing:-.02em}
 .pn label.dly:has(input:checked){background:#b35a00;border-color:#b35a00;color:#fff}
 .pn .lg{font-size:11px;color:var(--muted);padding:3px 12px 0}.pn .lg i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#f08a00;margin-right:4px}
 @media(min-width:900px){.app{max-width:1100px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid>.card:last-child:nth-child(odd){grid-column:auto}.chart{height:120px}}
+
+.budget-tree-panel{background:#fff;border:1px solid #e7ece8;border-radius:16px;padding:18px 20px 12px;margin:0 0 18px;box-shadow:0 5px 18px rgba(24,48,35,.035)}
+.budget-tree-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.budget-tree-head strong{display:block;font-size:15px;color:#1c3025}.budget-tree-head small{display:block;margin-top:5px;color:#7b887f;font-size:11px}.budget-tree-tabs{display:flex;gap:5px;padding:4px;background:#f2f5f2;border-radius:10px}.budget-tree-tab{border:0;background:transparent;color:#647168;padding:7px 12px;border-radius:7px;font:inherit;font-size:12px;cursor:pointer}.budget-tree-tab.active{background:#fff;color:#16734f;box-shadow:0 1px 4px rgba(0,0,0,.09);font-weight:700}.budget-tree-tab:focus-visible{outline:2px solid #16865d;outline-offset:2px}#budgetTreeChart{width:100%;height:390px;margin-top:8px}.budget-tree-foot{font-size:11px;color:#89948d;padding:3px 2px 2px}
+@media(max-width:640px){.budget-tree-panel{padding:14px 12px 10px;border-radius:13px}#budgetTreeChart{height:430px}.budget-tree-head{align-items:flex-start}.budget-tree-tab{padding:7px 10px}}
+
 </style>
 <style>
 /* ---- Design refresh: light fintech terminal, data-first ---- */
@@ -307,6 +312,16 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(8,134,93,.35);outlin
 <div class="grid" id="g-emp"></div></section>
 
 <section id="bud"><h2>예산 <small>분야·소관 부처별 세출예산</small></h2>
+<div class="budget-tree-panel">
+  <div class="budget-tree-head"><div><strong>세출예산 구성 한눈에 보기</strong><small>열린재정 기준 · 면적은 해당 항목의 예산 규모에 비례</small></div>
+    <div class="budget-tree-tabs" role="group" aria-label="예산 트리맵 기준">
+      <button type="button" class="budget-tree-tab active" data-budget-tree="field" aria-pressed="true">분야별</button>
+      <button type="button" class="budget-tree-tab" data-budget-tree="office" aria-pressed="false">소관 기관별</button>
+    </div>
+  </div>
+  <div id="budgetTreeChart" role="img" aria-label="분야별 또는 소관 기관별 세출예산 트리맵"></div>
+  <div class="budget-tree-foot" id="budgetTreeFoot">자료를 불러오는 중입니다.</div>
+</div>
 <div class="grid" id="g-bud"></div></section>
 
 <section id="pm"><h2>예측시장 <small>Kalshi 베팅 확률(한국·미국)</small></h2>
@@ -1220,6 +1235,37 @@ document.getElementById('compareA').addEventListener('change',runCompare);
 document.getElementById('compareB').addEventListener('change',runCompare);
 
 let lastLoad=0;
+
+let budgetTreeChart=null,budgetTreeMode='field';
+function drawBudgetTreemap(data){
+  const host=document.getElementById('budgetTreeChart');if(!host)return;
+  if(typeof echarts==='undefined'){host.innerHTML='<div class="compare-empty">트리맵 라이브러리를 불러오지 못했습니다.</div>';return;}
+  const prefix=budgetTreeMode==='field'?'OF:FLD:':'OF:OFFC:';
+  const rows=(data.fiscal||[]).filter(x=>String(x.series||'').startsWith(prefix)&&Number.isFinite(Number(x.value))&&Number(x.value)>0)
+    .map(x=>({name:x.name,value:Number(x.value),date:x.date,unit:x.unit||'조원'})).sort((a,b)=>b.value-a.value);
+  if(!rows.length){host.innerHTML='<div class="compare-empty">표시할 예산 자료가 없습니다.</div>';return;}
+  if(!budgetTreeChart)budgetTreeChart=echarts.init(host);
+  const total=rows.reduce((a,x)=>a+x.value,0);
+  budgetTreeChart.setOption({
+    tooltip:{formatter:p=>'<strong>'+p.name+'</strong><br>'+Number(p.value).toLocaleString('ko-KR',{maximumFractionDigits:1})+'조원<br><span style="color:#87938b">구성비 '+(p.value/total*100).toFixed(1)+'%</span>'},
+    series:[{type:'treemap',data:rows,roam:false, nodeClick:false, breadcrumb:{show:false},
+      visibleMin:1, sort:'desc', squareRatio:1.12, leafDepth:1,
+      label:{show:true,formatter:p=>p.name+'\\n'+Number(p.value).toLocaleString('ko-KR',{maximumFractionDigits:1})+'조',fontSize:12,lineHeight:18,color:'#fff',overflow:'truncate'},
+      upperLabel:{show:false}, itemStyle:{borderColor:'#fff',borderWidth:3,gapWidth:3},
+      levels:[{itemStyle:{borderColor:'#fff',borderWidth:3,gapWidth:3}}],
+      emphasis:{itemStyle:{borderColor:'#20392b',borderWidth:3},label:{fontWeight:'bold'}}
+    }]
+  },true);
+  const year=rows.map(x=>x.date).filter(Boolean).sort().slice(-1)[0]||'';
+  document.getElementById('budgetTreeFoot').textContent=(budgetTreeMode==='field'?'분야별':'소관 기관별')+' · '+year+'년 기준 · '+rows.length+'개 항목 · 합계 '+total.toLocaleString('ko-KR',{maximumFractionDigits:1})+'조원 · 항목을 누르거나 올리면 세부 금액과 구성비를 확인할 수 있습니다.';
+}
+document.querySelectorAll('.budget-tree-tab').forEach(btn=>btn.addEventListener('click',()=>{
+  budgetTreeMode=btn.dataset.budgetTree;
+  document.querySelectorAll('.budget-tree-tab').forEach(b=>{const active=b===btn;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+  if(lastData)drawBudgetTreemap(lastData);
+}));
+window.addEventListener('resize',()=>{if(budgetTreeChart)budgetTreeChart.resize();});
+
 async function load(){
   try{
     const res=await fetch('./data/official-macro.json?ts='+Date.now(),{cache:'no-store'});
@@ -1227,7 +1273,7 @@ async function load(){
     const data=await res.json();
     showStatus(data);
     longCache.clear();
-    lastData=data;render();compareOptions();runCompare();
+    lastData=data;render();drawBudgetTreemap(data);compareOptions();runCompare();
     if(zs){const id=zs.id;closeZoom();openZoom(id);}
     lastLoad=Date.now();
   }catch(err){
