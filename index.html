@@ -349,10 +349,10 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(8,134,93,.35);outlin
     <button type="button" class="viz-tab" data-viz="line" aria-pressed="true">추세 비교</button>
     <button type="button" class="viz-tab" data-viz="scatter" aria-pressed="false">산점도</button>
     <button type="button" class="viz-tab" data-viz="heatmap" aria-pressed="false">상관관계 히트맵</button>
-    <button type="button" class="viz-tab" data-viz="network" aria-pressed="false">관계 네트워크</button>
   </div>
   <div class="compare-chart" id="compareChartWrap"><div class="compare-empty">지표를 선택하고 ‘비교 분석’을 누르세요.</div></div>
 </div></section>
+<section id="net"><h2>관계 네트워크 <small>상관 0.4 이상은 굵은 선 · 영향력 큰 지표는 큰 버블</small></h2><div class="compare-panel"><div id="netWrap"><div class="compare-empty">데이터를 불러오는 중입니다.</div></div></div></section>
 
 <div class="zm" id="zm"><div class="zbg" id="zmBg"></div><div class="zpn"><header><div class="zr" id="zr"></div><button type="button" id="zmX">닫기 ✕</button></header><div class="zbox" id="zbox"></div></div></div>
 <div class="sheet" id="sheet"><div class="bg" id="sheetBg"></div><div class="pn">
@@ -1203,8 +1203,10 @@ function pairCorr(xa,xb){
   const vx=dx.reduce((a,v)=>a+(v-ax)**2,0),vy=dy.reduce((a,v)=>a+(v-ay)**2,0);
   return vx&&vy?dx.reduce((a,v,i)=>a+(v-ax)*(dy[i]-ay),0)/Math.sqrt(vx*vy):0;
 }
-function drawCompareNetwork(period){
-  const wrap=document.getElementById('compareChartWrap');
+let netEChart=null;
+function drawCompareNetwork(period,targetId){
+  const wrap=document.getElementById(targetId||'netWrap');
+  if(!wrap)return;
   if(typeof echarts==='undefined'){wrap.innerHTML='<div class="compare-empty">시각화 라이브러리를 불러오지 못했습니다. 새로고침해 주세요.</div>';return;}
   const items=[];
   CARDS.filter(c=>!c.pm).forEach(c=>c.series.forEach(ser=>{
@@ -1223,14 +1225,15 @@ function drawCompareNetwork(period){
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const r=R[i][j];if(r==null||Math.abs(r)<0.4)continue;const k=(Math.abs(r)-0.4)/0.6;
     links.push({source:i,target:j,value:Number(r.toFixed(2)),lineStyle:{width:1+6*k,color:r>0?'#16865d':'#c65d63',opacity:.3+.55*k,curveness:.08}});}
   if(!links.length){wrap.innerHTML='<div class="compare-empty">상관계수 0.4 이상인 지표 관계가 아직 없습니다. 분석 기간을 바꿔 보세요.</div>';return;}
-  wrap.innerHTML='<div id="compareECanvas" style="width:100%;height:480px"></div><div class="pm-f" style="margin-top:6px">굵은 선 = 변화량 상관계수 절대값 0.4 이상 (초록 양(+), 빨강 음(-)) · 큰 버블 = 연결된 지표 상관의 합(영향력) · 상관관계이며 인과관계는 아님</div>';
-  compareEChart=echarts.init(document.getElementById('compareECanvas'));
-  compareEChart.setOption({tooltip:{formatter:p=>p.dataType==='edge'?nodes[p.data.source].name+' ↔ '+nodes[p.data.target].name+'<br>상관계수 '+p.data.value:nodes[p.dataIndex].name+'<br>영향력 '+p.data.value},
+  if(netEChart){netEChart.dispose();netEChart=null;}
+  wrap.innerHTML='<div id="netCanvas" style="width:100%;height:480px"></div><div class="pm-f" style="margin-top:6px">굵은 선 = 변화량 상관계수 절대값 0.4 이상 (초록 양(+), 빨강 음(-)) · 큰 버블 = 연결된 지표 상관의 합(영향력) · 상관관계이며 인과관계는 아님</div>';
+  netEChart=echarts.init(document.getElementById('netCanvas'));
+  netEChart.setOption({tooltip:{formatter:p=>p.dataType==='edge'?nodes[p.data.source].name+' ↔ '+nodes[p.data.target].name+'<br>상관계수 '+p.data.value:nodes[p.dataIndex].name+'<br>영향력 '+p.data.value},
     legend:{data:groups,bottom:0,textStyle:{fontSize:10,color:'#596b60'}},
     series:[{type:'graph',layout:'force',roam:true,draggable:true,data:nodes,links,categories:groups.map(g=>({name:g})),
       label:{show:true,fontSize:10,position:'right',color:'#25382d'},emphasis:{focus:'adjacency',label:{fontWeight:'bold'}},
       force:{repulsion:280,edgeLength:[60,150],gravity:.08,friction:.6}}]});
-  addEventListener('resize',()=>compareEChart&&compareEChart.resize(),{once:true});
+  addEventListener('resize',()=>netEChart&&netEChart.resize(),{once:true});
 }
 function runCompare(){
   if(!lastData)return;
@@ -1238,7 +1241,6 @@ function runCompare(){
   const pa=comparePick(document.getElementById('compareA').value),pb=comparePick(document.getElementById('compareB').value);
   const period=document.getElementById('comparePeriod').value,wrap=document.getElementById('compareChartWrap'),stats=document.getElementById('compareResults');
   if(compareView==='heatmap'){drawCompareHeatmap(period);return;}
-  if(compareView==='network'){drawCompareNetwork(period);return;}
   if(!pa||!pb){wrap.innerHTML='<div class="compare-empty">비교할 수 있는 지표를 찾지 못했습니다.</div>';return;}
   if(pa.spec.id===pb.spec.id&&pa.ser.id===pb.ser.id){wrap.innerHTML='<div class="compare-empty">서로 다른 두 지표를 선택해 주세요.</div>';return;}
   const xa=monthPoints(pa,period),yb=monthPoints(pb,period),ym=new Map(yb.map(p=>[p.t,p.v]));
@@ -1314,7 +1316,7 @@ async function load(){
     const data=await res.json();
     showStatus(data);
     longCache.clear();
-    lastData=data;render();drawBudgetTreemap(data);compareOptions();runCompare();
+    lastData=data;render();drawBudgetTreemap(data);compareOptions();runCompare();drawCompareNetwork('y3','netWrap');
     if(zs){const id=zs.id;closeZoom();openZoom(id);}
     lastLoad=Date.now();
   }catch(err){
