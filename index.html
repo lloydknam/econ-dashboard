@@ -352,7 +352,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(8,134,93,.35);outlin
   </div>
   <div class="compare-chart" id="compareChartWrap"><div class="compare-empty">지표를 선택하고 ‘비교 분석’을 누르세요.</div></div>
 </div></section>
-<section id="net"><h2>관계 네트워크 <small>상관 0.4 이상은 굵은 선 · 영향력 큰 지표는 큰 버블</small></h2><div class="compare-panel"><div id="netWrap"><div class="compare-empty">데이터를 불러오는 중입니다.</div></div></div></section>
+<section id="net"><h2>관계 네트워크 <small>상관 0.5 이상은 굵은 선 · 영향력 큰 지표는 큰 구</small></h2><div class="compare-panel"><div id="netWrap"><div class="compare-empty">데이터를 불러오는 중입니다.</div></div></div></section>
 
 <div class="zm" id="zm"><div class="zbg" id="zmBg"></div><div class="zpn"><header><div class="zr" id="zr"></div><button type="button" id="zmX">닫기 ✕</button></header><div class="zbox" id="zbox"></div></div></div>
 <div class="sheet" id="sheet"><div class="bg" id="sheetBg"></div><div class="pn">
@@ -1220,18 +1220,18 @@ function drawCompareNetwork(period,targetId){
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const r=pairCorr(nodes0[i].pts,nodes0[j].pts);R[i][j]=R[j][i]=r;}
   const deg=nodes0.map((_,i)=>{let s=0;for(let j=0;j<n;j++)if(j!==i&&R[i][j]!=null&&Math.abs(R[i][j])>=0.3)s+=Math.abs(R[i][j]);return s;});
   const maxDeg=Math.max(...deg,1e-9),groups=[...new Set(nodes0.map(x=>x.group))];
-  const nodes=nodes0.map((x,i)=>({name:x.label,value:Number(deg[i].toFixed(2)),symbolSize:12+38*Math.sqrt(deg[i]/maxDeg),category:groups.indexOf(x.group)}));
+  const PAS=['168,216,192','184,201,234','245,201,168','217,191,240','242,181,196','191,230,230','232,224,154','196,215,164'];const rgba=(i,a)=>'rgba('+PAS[i%PAS.length]+','+a+')';const sphere=c=>new echarts.graphic.RadialGradient(0.36,0.32,0.72,[{offset:0,color:'rgba(255,255,255,0.95)'},{offset:0.3,color:rgba(c,0.85)},{offset:1,color:rgba(c,0.5)}]);const nodes=nodes0.map((x,i)=>{const c=groups.indexOf(x.group);return {name:x.label,value:Number(deg[i].toFixed(2)),symbolSize:12+34*Math.sqrt(deg[i]/maxDeg),category:c,itemStyle:{color:sphere(c),borderColor:'rgba(255,255,255,.7)',borderWidth:1,shadowBlur:8,shadowColor:rgba(c,0.45)}};});
   const links=[];
-  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const r=R[i][j];if(r==null||Math.abs(r)<0.4)continue;const k=(Math.abs(r)-0.4)/0.6;
-    links.push({source:i,target:j,value:Number(r.toFixed(2)),lineStyle:{width:1+6*k,color:r>0?'#16865d':'#c65d63',opacity:.3+.55*k,curveness:.08}});}
-  if(!links.length){wrap.innerHTML='<div class="compare-empty">상관계수 0.4 이상인 지표 관계가 아직 없습니다. 분석 기간을 바꿔 보세요.</div>';return;}
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const r=R[i][j];if(r==null||Math.abs(r)<0.5)continue;const k=(Math.abs(r)-0.5)/0.5;
+    links.push({source:i,target:j,value:Number(r.toFixed(2)),lineStyle:{width:1+5*k,color:r>0?'rgba(120,200,160,.75)':'rgba(240,140,150,.75)',opacity:.35+.4*k,curveness:.12}});}
+  if(!links.length){wrap.innerHTML='<div class="compare-empty">상관계수 0.5 이상인 지표 관계가 아직 없습니다. 분석 기간을 바꿔 보세요.</div>';return;}
   if(netEChart){netEChart.dispose();netEChart=null;}
-  wrap.innerHTML='<div id="netCanvas" style="width:100%;height:480px"></div><div class="pm-f" style="margin-top:6px">굵은 선 = 변화량 상관계수 절대값 0.4 이상 (초록 양(+), 빨강 음(-)) · 큰 버블 = 연결된 지표 상관의 합(영향력) · 상관관계이며 인과관계는 아님</div>';
+  wrap.innerHTML='<div id="netCanvas" style="width:100%;height:480px"></div><div class="pm-f" style="margin-top:6px">굵은 선 = 변화량 상관계수 절대값 0.5 이상 (초록 양(+), 빨강 음(-)) · 큰 버블 = 연결된 지표 상관의 합(영향력) · 상관관계이며 인과관계는 아님</div>';
   netEChart=echarts.init(document.getElementById('netCanvas'));
   netEChart.setOption({tooltip:{formatter:p=>p.dataType==='edge'?nodes[p.data.source].name+' ↔ '+nodes[p.data.target].name+'<br>상관계수 '+p.data.value:nodes[p.dataIndex].name+'<br>영향력 '+p.data.value},
     legend:{data:groups,bottom:0,textStyle:{fontSize:10,color:'#596b60'}},
-    series:[{type:'graph',layout:'force',roam:true,draggable:true,data:nodes,links,categories:groups.map(g=>({name:g})),
-      label:{show:true,fontSize:10,position:'right',color:'#25382d'},emphasis:{focus:'adjacency',label:{fontWeight:'bold'}},
+    series:[{type:'graph',layout:'force',roam:true,draggable:true,data:nodes,links,categories:groups.map((g,i)=>({name:g,itemStyle:{color:rgba(i,0.8)}})),
+      label:{show:true,fontSize:10,position:'right',color:'#4a5a50',textBorderColor:'rgba(255,255,255,.85)',textBorderWidth:2},emphasis:{focus:'adjacency',label:{fontWeight:'bold'}},
       force:{repulsion:280,edgeLength:[60,150],gravity:.08,friction:.6}}]});
   addEventListener('resize',()=>netEChart&&netEChart.resize(),{once:true});
 }
