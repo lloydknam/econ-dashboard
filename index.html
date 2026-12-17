@@ -577,9 +577,6 @@ K('g-us','rgdplvl','미 실질GDP(전년비)','Q',[['GDPC1','GDP']],{d:1,unit:'%
 K('g-us','pcec','실질 소비지출(전년비)','M',[['PCEC96','소비']],{d:1,unit:'%',yoy:true,win:12});
 K('g-us','gpdi','민간 총투자','Q',[['GPDI','투자']],{d:2,unit:'조$',scale:1/1e3,type:'bar',win:8,labelAll:true});
 K('g-us','cn_jp','일본 실업률','M',[['LRHUTTTTJPM156S','일본']],{d:1,unit:'%'});
-K('g-us','cpi_jp','일본 물가(전년비)','M',[['CPALTT01JPM659N','일본']],{d:1,unit:'%'});
-K('g-us','cpi_de','독일 물가(전년비)','M',[['CPALTT01DEM659N','독일']],{d:1,unit:'%'});
-K('g-us','cpi_uk','영국 물가(전년비)','M',[['CPALTT01GBM659N','영국']],{d:1,unit:'%'});
 
 /* 예산 — 소관 부처별(열린재정) */
 K('g-bud','ob0','예산 보건복지부','A',[['OF:OFFC:보건복지부','보건복지부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
@@ -694,8 +691,6 @@ K('g-fin','n_bbb','BBB 회사채 스프레드','D',[['BAMLC0A4CBBB','BBB']],{d:2
 K('g-fin','n_bb','BB 하이일드 스프레드','D',[['BAMLH0A1HYBB','BB']],{d:2,unit:'%p'});
 K('g-fin','n_ccc','CCC 하이일드 스프레드','D',[['BAMLH0A3HYC','CCC']],{d:2,unit:'%p'});
 K('g-fin','n_em','신흥국 회사채 스프레드','D',[['BAMLEMCBPIOAS','EM']],{d:2,unit:'%p'});
-K('g-fin','n_wil','윌셔 5000 지수','D',[['WILL5000INDFC','윌셔']],{d:0,unit:'pt'});
-K('g-fin','n_gold','금 현물(런던)','D',[['GOLDAMGBD228NLBM','금']],{d:0,unit:'$'});
 K('g-fin','n_wti','WTI 원유 현물','M',[['WTISPLC','WTI']],{d:1,unit:'$'});
 K('g-fin','n_nfci','시카고 금융상황지수','W',[['NFCI','NFCI']],{d:2,unit:''});
 K('g-fin','n_anfci','조정 금융상황지수','W',[['ANFCI','ANFCI']],{d:2,unit:''});
@@ -720,7 +715,6 @@ K('g-eco','n_gdppot','잠재 GDP','Q',[['GDPPOT','잠재']],{d:2,unit:'조$',sca
 K('g-eco','n_ipman','제조업 생산지수(전년비)','M',[['IPMAN','제조']],{d:1,unit:'%',yoy:true,win:12});
 K('g-eco','n_cumf','제조업 설비가동률','M',[['CUMFNS','가동률']],{d:1,unit:'%'});
 K('g-eco','n_rsx','소매판매(자동차·휘발유 제외)','M',[['RSXFS','소매']],{d:1,unit:'%',yoy:true,win:12});
-K('g-eco','n_csci','소비자신뢰지수(OECD)','M',[['CSCICP03USM665S','신뢰']],{d:1,unit:''});
 K('g-eco','n_neword','제조업 신규주문','M',[['NEWORDER','신규주문']],{d:0,unit:''});
 K('g-eco','n_amtmno','제조업 총수주','M',[['AMTMNO','수주']],{d:0,unit:''});
 K('g-eco','n_isr','재고/매출 비율','M',[['ISRATIO','재고비율']],{d:2,unit:''});
@@ -748,14 +742,10 @@ K('g-us','n_fedrec','연방 세입(연율)','Q',[['W068RCQ027SBEA','세입']],{d
 K('g-us','n_fgexpnd','연방 지출(연율)','Q',[['FGEXPND','지출']],{d:2,unit:'조$',scale:1/1e3,type:'bar',win:8,labelAll:true});
 K('g-us','n_ttd','연방 세입·지출 비교','Q',[['W068RCQ027SBEA','세입'],['FGEXPND','지출']],{d:2,unit:'조$',scale:1/1e3,win:8});
 K('g-eco','n_krgdp','한국 실질 GDP(전년비)','Q',[['NGDPRSAXDCKRQ','한국']],{d:1,unit:'%',yoy:true,win:8});
-K('g-eco','n_krcpi','한국 소비자물가(전년비)','M',[['CPALTT01KRM659N','한국']],{d:1,unit:'%',win:12});
 K('g-eco','n_krun','한국 실업률(OECD)','M',[['LRHUTTTTKRM156S','한국']],{d:1,unit:'%',win:12});
 K('g-mon','n_krcall','한국 콜금리','M',[['IRSTCI01KRM156N','콜금리']],{d:2,unit:'%',win:12});
 K('g-mon','n_krex','한국 수출액(전년비)','M',[['XTEXVA01KRM667S','수출']],{d:1,unit:'%',yoy:true,win:12});
 K('g-mon','n_krim','한국 수입액(전년비)','M',[['XTIMVA01KRM667S','수입']],{d:1,unit:'%',yoy:true,win:12});
-K('g-mon','n_cncpi','중국 소비자물가(전년비)','M',[['CPALTT01CNM659N','중국']],{d:1,unit:'%',win:12});
-K('g-mon','n_eucpi','유로지역 소비자물가(전년비)','M',[['CPALTT01EZM659N','유로']],{d:1,unit:'%',win:12});
-K('g-mon','n_euun','유로지역 실업률','M',[['LRHUTTTTEZM156S','유로']],{d:1,unit:'%',win:12});
 K('g-eco','n_gascpi','미국 휘발유 물가(전년비)','M',[['CUSR0000SETB01','휘발유']],{d:1,unit:'%',yoy:true,win:12});
 K('g-eco','n_medsvc','미국 의료서비스 물가(전년비)','M',[['CUSR0000SAM2','의료서비스']],{d:1,unit:'%',yoy:true,win:12});
 K('g-eco','n_rent','미국 임차료 물가(전년비)','M',[['CUSR0000SEHA','임차료']],{d:1,unit:'%',yoy:true,win:12});
@@ -763,7 +753,6 @@ K('g-eco','n_coreg','근원 상품 물가(전년비)','M',[['CUSR0000SACL1E','�
 K('g-eco','n_svc','근원 서비스 물가(전년비)','M',[['CUSR0000SASLE','서비스']],{d:1,unit:'%',yoy:true,win:12});
 K('g-eco','n_defl','GDP 디플레이터(전년비)','Q',[['GDPDEF','디플레이터']],{d:1,unit:'%',yoy:true,win:8});
 K('g-eco','n_rpi','실질 개인소득(전년비)','M',[['W875RX1','소득']],{d:1,unit:'%',yoy:true,win:12});
-K('g-eco','n_lei','경기선행지수(미국)','M',[['USSLIND','선행']],{d:1,unit:''});
 K('g-eco','n_coin','경기동행지수(미국)','M',[['USPHCI','동행']],{d:1,unit:''});
 K('g-eco','n_cfnai','시카고 전미활동지수','M',[['CFNAI','CFNAI']],{d:2,unit:''});
 K('g-eco','n_unrnsa','실업률(비계절조정)','M',[['UNRATENSA','실업률']],{d:1,unit:'%'});
@@ -782,7 +771,6 @@ K('g-eco','n_ttlcons','건설지출(전년비)','M',[['TTLCONS','건설']],{d:1,
 K('g-fin','n_dtb6','미국 단기 국채 6개월','D',[['DTB6','6개월']],{d:2,unit:'%'});
 K('g-fin','n_dtb1y','미국 단기 국채 1년','D',[['DTB1YR','1년']],{d:2,unit:'%'});
 K('g-fin','n_dgs7','미 국채 7년','D',[['DGS7','7년']],{d:2,unit:'%'});
-K('g-mon','n_m5','5년 변동 모기지 금리','W',[['MORTGAGE5US','5/1 ARM']],{d:2,unit:'%'});
 /* ---------- 날짜 ---------- */
 const pad=n=>String(n).padStart(2,'0');
 function norm(raw){
