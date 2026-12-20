@@ -694,6 +694,23 @@ CARDS.push({box:'g-pm',id:'pm_cpiy',title:'미국 CPI 전년비',freq:'D',pm:'KX
 CARDS.push({box:'g-pm',id:'pm_pay',title:'미국 비농업 고용',freq:'D',pm:'KXPAYROLLS',top:5,note:LAD,series:[]});
 CARDS.push({box:'g-pm',id:'pm_u3',title:'미국 실업률',freq:'D',pm:'KXU3',top:5,note:LAD,series:[]});
 CARDS.push({box:'g-pm',id:'pm_gdp',title:'미국 GDP 성장률',freq:'D',pm:'KXGDP',top:5,note:LAD,series:[]});
+CARDS.push({box:'g-pm',id:'pm_pce',title:'미국 근원 PCE 물가',freq:'D',pm:'KXPCECORE',top:5,note:LAD,series:[]});
+CARDS.push({box:'g-pm',id:'pm_cpicy',title:'미국 근원CPI 전년비',freq:'D',pm:'KXCPICOREYOY',top:5,note:LAD,series:[]});
+CARDS.push({box:'g-pm',id:'pm_claims',title:'미국 주간 실업수당 청구',freq:'D',pm:'KXJOBLESSCLAIMS',top:5,note:LAD,series:[]});
+CARDS.push({box:'g-pm',id:'pm_hstart',title:'미국 주택착공',freq:'D',pm:'KXHOUSINGSTART',top:5,note:LAD,series:[]});
+CARDS.push({box:'g-pm',id:'pm_permit',title:'미국 건축허가',freq:'D',pm:'KXBUILDPERMS',top:5,note:LAD,series:[]});
+CARDS.push({box:'g-pm',id:'pm_nhsale',title:'미국 신규주택 판매',freq:'D',pm:'KXNHSALES',top:5,note:LAD,series:[]});
+CARDS.push({box:'g-pm',id:'pm_exhome',title:'미국 기존주택 중위가격',freq:'D',pm:'KXEXUSHOME',top:5,note:LAD,series:[]});
+CARDS.push({box:'g-pm',id:'pm_mort',title:'미국 30년 모기지 금리',freq:'D',pm:'KXMORTGAGERATE',top:5,note:LAD,series:[]});
+CARDS.push({box:'g-pm',id:'pm_gas',title:'미국 휘발유 가격(주간)',freq:'D',pm:'KXAAAGASW',top:5,note:LAD,series:[]});
+CARDS.push({box:'g-pm',id:'pm_diesel',title:'미국 디젤 가격(주간)',freq:'D',pm:'KXDIESELW',top:5,note:LAD,series:[]});
+CARDS.push({box:'g-pm',id:'pm_ismsvc',title:'미국 ISM 서비스 PMI',freq:'D',pm:'KXUSISMSERV',top:5,note:LAD,series:[]});
+CARDS.push({box:'g-pm',id:'pm_econpath',title:'2026년 말 경제 상태',freq:'D',pm:'KXECONPATH',top:4,series:[]});
+CARDS.push({box:'g-pm',id:'pm_boc',title:'캐나다은행 금리 결정',freq:'D',pm:'KXCBDECISIONCANADA',top:5,series:[]});
+CARDS.push({box:'g-pm',id:'pm_boj',title:'일본은행 금리 결정',freq:'D',pm:'KXCBDECISIONJAPAN',top:5,series:[]});
+CARDS.push({box:'g-pm',id:'pm_boe',title:'영란은행 금리 결정',freq:'D',pm:'KXCBDECISIONENGLAND',top:5,series:[]});
+CARDS.push({box:'g-pm',id:'pm_banxico',title:'멕시코중앙은행 금리 결정',freq:'D',pm:'KXCBDECISIONMEXICO',top:5,series:[]});
+CARDS.push({box:'g-pm',id:'pm_ecb',title:'ECB 금리 결정',freq:'D',pm:'KXCBDECISIONEU',top:5,series:[]});
 /* 추가 지표 (FRED·OECD) */
 K('g-fin','n_dtb4w','미국 단기 국채 4주','D',[['DTB4WK','4주']],{d:2,unit:'%'});
 K('g-fin','n_dff','연방기금 실효금리(일)','D',[['DFF','실효']],{d:2,unit:'%'});
@@ -857,7 +874,7 @@ function valsInner(spec,sets,arrs,idx,exact){
 }
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const f=lazy.get(e.target);if(f){lazy.delete(e.target);io.unobserve(e.target);f();}}});},{rootMargin:'500px 0px'}):null;
 
-const NEWDEF=['pm_bok','pm_kospi','pm_pres','pm_fed','pm_rec','pm_cpic','pm_pay','pm_u3','pm_gdp'];
+const NEWDEF=['pm_bok','pm_kospi','pm_pres','pm_fed','pm_rec','pm_cpic','pm_pay','pm_u3','pm_gdp','pm_pce','pm_cpicy','pm_claims','pm_hstart','pm_permit','pm_nhsale','pm_exhome','pm_mort','pm_gas','pm_diesel','pm_ismsvc','pm_econpath','pm_boc','pm_boj','pm_boe','pm_banxico','pm_ecb'];
 const DEF=['pm_bok','pm_kospi','pm_pres','pm_fed','pm_rec','pm_cpic','pm_pay','pm_u3','pm_gdp','kospi','kosdaq','fx','jpy','rates','ktb510','corp',
  'gdp','cpi','unemp','jobs','prod_all','prod_svc','esi','csi1',
  'policy','m2','hh','loanrate','fxres','ca','trade','apt',
