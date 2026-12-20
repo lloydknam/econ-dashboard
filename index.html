@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#f5f7f4">
+<meta name="theme-color" content="#0a0f24">
+<meta name="color-scheme" content="dark">
 <title>클사무관의 경제 터미널</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
 :root{--bg:#f5f7f4;--card:#fff;--line:#e4e9e4;--text:#111915;--muted:#6b766f;--green:#00a875;--blue:#3b6fd4;--amber:#d9962b;--red:#d45c62;--purple:#8a5cd6;--sans:'Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo',sans-serif}
@@ -304,6 +305,93 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(8,134,93,.35);outlin
 .compare-empty{border:1px dashed #dce6df}
 @media(max-width:700px){.compare-panel{padding:12px}.viz-tab{flex:1;padding:8px 7px;font-size:10px}.compare-views{gap:5px}}
 </style>
+<style id="neon-theme">
+/* ===== Neon cheat-sheet theme (dark) ===== */
+:root{--bg:#0a0f24;--card:#141a3a;--line:rgba(129,140,248,.16);--text:#e8ebfa;--muted:#8c96b8;--green:#34d399;--blue:#60a5fa;--amber:#fbbf24;--red:#fb7185;--purple:#a78bfa;
+ --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--disp:'Space Grotesk','Noto Sans KR',system-ui,sans-serif;--shadow:0 10px 28px rgba(0,0,0,.38);color-scheme:dark}
+html{background:#0a0f24}
+body{color:var(--text);background:
+ radial-gradient(900px 520px at 8% -8%,rgba(99,102,241,.20),transparent 62%),
+ radial-gradient(760px 480px at 108% 12%,rgba(236,72,153,.13),transparent 60%),
+ radial-gradient(700px 600px at 50% 110%,rgba(34,211,238,.08),transparent 60%),
+ linear-gradient(rgba(148,163,209,.045) 1px,transparent 1px) 0 0/22px 22px,
+ linear-gradient(90deg,rgba(148,163,209,.045) 1px,transparent 1px) 0 0/22px 22px,#0a0f24;background-attachment:fixed}
+a{color:#7dd3fc}
+/* header */
+.top{background:rgba(10,15,36,.78);border-bottom:1px solid rgba(129,140,248,.18);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+@media (prefers-reduced-transparency:reduce){.top{background:#0d1330}}
+.topbar img{border-color:rgba(129,140,248,.35);box-shadow:0 0 0 2px rgba(34,211,238,.18)}
+.topbar h1{color:#f3f5ff;font-family:var(--disp);font-weight:800}
+.topbar h1 .gr{background:linear-gradient(90deg,#22d3ee,#818cf8 55%,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stamp{color:var(--muted);font-family:var(--mono);letter-spacing:.02em}
+.stamp i{background:#22d3ee;box-shadow:0 0 8px #22d3ee}
+.menu a{background:rgba(30,36,72,.72);border:1px solid rgba(129,140,248,.18);color:#c3c9e8}
+.menu a.on{background:linear-gradient(90deg,#22d3ee,#818cf8);border-color:transparent;color:#0a0f24;box-shadow:0 0 14px rgba(34,211,238,.35)}
+@media (hover:hover) and (pointer:fine){.menu a:hover{background:rgba(56,64,120,.8);border-color:rgba(129,140,248,.4)}.menu a.on:hover{background:linear-gradient(90deg,#22d3ee,#818cf8)}}
+.gear{background:linear-gradient(90deg,#06b6d4,#8b5cf6);color:#fff;box-shadow:0 0 16px rgba(139,92,246,.35)}
+@media (hover:hover) and (pointer:fine){.gear:hover{background:linear-gradient(90deg,#22d3ee,#a78bfa)}}
+.notice{background:rgba(251,191,36,.10);color:#fcd34d;border:1px solid rgba(251,191,36,.3)}
+/* section headings */
+#fin{--section-accent:#38bdf8}#eco{--section-accent:#34d399}#mon{--section-accent:#a78bfa}#fis{--section-accent:#fbbf24}
+#emp{--section-accent:#f472b6}#bud{--section-accent:#2dd4bf}#pm{--section-accent:#fb923c}#us{--section-accent:#60a5fa}
+h2{color:#f3f5ff;font-family:var(--disp);font-weight:800;border-left:3px solid var(--section-accent,#22d3ee);border-bottom:1px solid rgba(129,140,248,.16)}
+h2 small{font-family:var(--mono);font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em!important}
+/* cards */
+.grid>.card:nth-child(4n+1){--ac1:#38bdf8;--ac2:#22d3ee}
+.grid>.card:nth-child(4n+2){--ac1:#f472b6;--ac2:#fb7185}
+.grid>.card:nth-child(4n+3){--ac1:#fb923c;--ac2:#fbbf24}
+.grid>.card:nth-child(4n+4){--ac1:#a78bfa;--ac2:#c084fc}
+.card{--ac1:#38bdf8;--ac2:#22d3ee;background:linear-gradient(180deg,rgba(32,38,78,.78),rgba(17,22,50,.86));border:1px solid rgba(129,140,248,.17);border-radius:14px;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 26px rgba(0,0,0,.34)}
+.card::before{left:12px;right:auto;top:0;bottom:auto;width:34px;height:2px;border-radius:0 0 2px 2px;background:var(--ac1);opacity:1;box-shadow:0 0 10px var(--ac1)}
+@media (hover:hover) and (pointer:fine){.card:hover{border-color:rgba(129,140,248,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 30px rgba(0,0,0,.45)}}
+.card.scrub{border-color:var(--ac1);background:linear-gradient(180deg,rgba(32,38,78,.85),rgba(17,22,50,.92))}
+.title{font-family:var(--disp);font-weight:800;background:linear-gradient(90deg,var(--ac1),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.when{font-family:var(--mono);font-size:10px;color:var(--ac1);border:1px solid rgba(129,140,248,.28);background:rgba(8,12,30,.6);border-radius:6px;padding:1px 6px;letter-spacing:0}
+.head .x{color:#6b7499}
+.zoom-btn{background:rgba(129,140,248,.10);border:1px solid rgba(129,140,248,.24);color:#c7d2fe}
+@media (hover:hover) and (pointer:fine){.zoom-btn:hover,.card:hover .zoom-btn{background:rgba(129,140,248,.2);border-color:var(--ac1);color:#fff}}
+.big{color:#f3f5ff;font-family:var(--disp);font-weight:700}
+.big small{color:var(--muted)}
+.delta{color:var(--muted);font-family:var(--mono);letter-spacing:0}
+.lg{color:#a3acc9}.lg b{color:#f3f5ff;font-family:var(--disp)}
+.chart{background:rgba(6,10,28,.55);border:1px solid rgba(129,140,248,.14);border-radius:10px;margin-top:6px;box-shadow:inset 0 0 24px rgba(99,102,241,.06)}
+/* prediction market */
+.pm .t{background:rgba(148,163,209,.14)}
+.pm a.r:active{background:rgba(255,255,255,.05)}
+.pm-f,.pm-f a{color:var(--muted)}
+.pm-f a{color:#7dd3fc}
+/* sheets & zoom popup */
+.sheet .bg{background:rgba(2,4,14,.6)}
+.sheet .pn,.zm .zpn{background:linear-gradient(180deg,#151b3c,#0d1230);color:var(--text);border-top:1px solid rgba(129,140,248,.25);box-shadow:0 -12px 40px rgba(0,0,0,.55)}
+.pn button,.zm button{background:rgba(30,36,72,.8);border:1px solid rgba(129,140,248,.22);color:#d6dbf5}
+.zm .zr button.on,.pn label:has(input:checked){background:linear-gradient(90deg,#22d3ee,#818cf8);border-color:transparent;color:#0a0f24}
+.pn label{background:rgba(30,36,72,.7);border:1px solid rgba(129,140,248,.2);color:#c3c9e8}
+.pn label.dly{background:rgba(251,191,36,.07);border-color:rgba(251,191,36,.4)}
+.pn label.dly:has(input:checked){background:linear-gradient(90deg,#f59e0b,#fb923c);border-color:transparent;color:#0a0f24}
+.pn .lg{color:var(--muted)}
+.toast{background:#151b3c;color:var(--text);border:1px solid rgba(129,140,248,.25)}
+input,select,textarea{background:#0d1330;color:var(--text);border-color:rgba(129,140,248,.25)}
+/* compare, network, budget */
+.compare-panel,.budget-tree-panel{background:linear-gradient(180deg,rgba(32,38,78,.75),rgba(17,22,50,.85));border:1px solid rgba(129,140,248,.17);box-shadow:0 10px 26px rgba(0,0,0,.34);color:var(--text)}
+.compare-stat,.compare-empty{background:rgba(6,10,28,.55);border-color:rgba(129,140,248,.16);color:var(--muted)}
+.compare-stat strong{color:#f3f5ff;font-family:var(--disp)}
+.compare-stat small,.compare-stat span,.compare-field label{color:var(--muted)}
+.compare-run{background:rgba(30,36,72,.8);border-color:rgba(129,140,248,.25);color:#e8ebfa}
+.compare-views{border-bottom-color:rgba(129,140,248,.16)}
+.viz-tab{background:rgba(30,36,72,.7);border-color:rgba(129,140,248,.2);color:#c3c9e8}
+.viz-tab[aria-pressed="true"]{background:linear-gradient(90deg,#22d3ee,#818cf8);border-color:transparent;color:#0a0f24}
+.budget-tree-tabs{background:rgba(6,10,28,.55)}
+.budget-tree-tab{color:#c3c9e8}
+.budget-tree-tab.active{background:linear-gradient(90deg,#22d3ee,#818cf8);color:#0a0f24;box-shadow:none}
+.pm-rep{color:var(--muted)}.pm-rep b{color:#e8ebfa}.pm-rep strong{background:linear-gradient(90deg,var(--ac1),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent;font-family:var(--disp)}
+.compare-field select{background:#0d1330;border-color:rgba(129,140,248,.28);color:#e8ebfa}
+h2{flex-wrap:wrap;row-gap:2px}h2 small{min-width:0;letter-spacing:.02em!important}
+/* footer */
+.foot{color:var(--muted);border-top-color:rgba(129,140,248,.16)}
+.foot a{color:#7dd3fc}
+.foot img{filter:invert(1) hue-rotate(180deg) brightness(1.05)}
+</style>
 </head>
 <body><div class="app">
 
@@ -390,7 +478,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(8,134,93,.35);outlin
 </div>
 
 <script>
-const C={g:'#00a875',b:'#3b6fd4',a:'#d9962b',p:'#8a5cd6'};
+const C={g:'#38bdf8',b:'#f472b6',a:'#fbbf24',p:'#a78bfa'};
 const PAL=[C.g,C.b,C.a,C.p];
 const fmt=(d,u)=>v=>Number(v).toLocaleString('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d})+(u||'');
 const CARDS=[];
@@ -853,16 +941,17 @@ function getSeries(data,id,spec){
 /* ---------- 렌더 ---------- */
 const charts={},resets={},lazy=new Map();
 const FS=window.innerWidth<600?10:12;
+if(window.Chart&&Chart.register)Chart.register({id:'neonGlow',beforeDatasetDraw(c,a){if(c.config.type!=='line')return;const ds=c.data.datasets[a.index];c.ctx.save();c.ctx.shadowColor=typeof ds.borderColor==='string'?ds.borderColor:'#22d3ee';c.ctx.shadowBlur=7;},afterDatasetDraw(c){if(c.config.type!=='line')return;c.ctx.restore();}});
 const FONT=getComputedStyle(document.body).fontFamily;
 const dk=h=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.substr(i,2),16)*.78).toString(16).padStart(2,'0')).join('');
 const barLabels={id:'barLabels',afterDatasetsDraw(chart,_a,opts){
-  if(!opts||!opts.fmt)return;const {ctx}=chart;ctx.save();ctx.font='700 9.5px '+FONT;ctx.fillStyle='#3d4a42';ctx.textAlign='center';
+  if(!opts||!opts.fmt)return;const {ctx}=chart;ctx.save();ctx.font='700 9.5px '+FONT;ctx.fillStyle='#c7cdea';ctx.textAlign='center';
   const data=chart.data.datasets[0].data,n=data.length;
   chart.getDatasetMeta(0).data.forEach((bar,i)=>{const v=data[i];if(v==null)return;if(window.innerWidth<600&&i!==n-1&&!opts.all)return;const up=v>=0;ctx.textBaseline=up?'bottom':'top';ctx.fillText(opts.fmt(v),bar.x,up?bar.y-2:bar.y+2);});ctx.restore();}};
 const cross={id:'cross',afterDatasetsDraw(chart){
   const a=chart.getActiveElements();if(!a.length||chart.config.type==='bar')return;
   const x=a[0].element.x,{top,bottom}=chart.chartArea,c=chart.ctx;
-  c.save();c.strokeStyle='#8d9a92';c.lineWidth=1;c.setLineDash([3,3]);c.beginPath();c.moveTo(x,top);c.lineTo(x,bottom);c.stroke();c.restore();}};
+  c.save();c.strokeStyle='rgba(199,205,234,.55)';c.lineWidth=1;c.setLineDash([3,3]);c.beginPath();c.moveTo(x,top);c.lineTo(x,bottom);c.stroke();c.restore();}};
 const prevIdx=(arr,i)=>{for(let k=Math.min(i,arr.length-1);k>=0;k--)if(arr[k]!=null)return k;return -1;};
 function valsInner(spec,sets,arrs,idx,exact){
   const cell=i=>{const arr=arrs[i];const k=exact?(arr[idx]!=null?idx:-1):prevIdx(arr,idx);if(k<0)return null;const kp=prevIdx(arr,k-1);return {v:arr[k],prev:kp>=0?arr[kp]:null};};
@@ -934,7 +1023,7 @@ document.getElementById('selBody').addEventListener('click',e=>{
   const box=a.dataset.all||a.dataset.none;
   CARDS.filter(c=>c.box===box).forEach(c=>a.dataset.all?sel.add(c.id):sel.delete(c.id));
   saveSel();buildSheet();});
-const PMC=['#00a875','#3b73c9','#e08a00','#8a5bd0','#d45c62','#14a3b8','#7a8a2b','#a0522d'];
+const PMC=['#22d3ee','#f472b6','#fbbf24','#a78bfa','#34d399','#fb923c','#60a5fa','#e879f9'];
 const KLINK=r=>'https://kalshi.com/markets/'+String(r.group||'').toLowerCase();
 const fmtVol=v=>v>=1e4?(v/1e4).toFixed(v>=1e5?0:1)+'만':Math.round(v).toLocaleString('ko-KR');
 const fmtUsd=v=>'$'+(v>=1e4?(v/1e4).toFixed(v>=1e5?0:1)+'만':Math.round(v).toLocaleString('en-US'));
@@ -957,7 +1046,7 @@ function drawPM(spec,data){
   const ct=(ord[0].close_time||'').slice(0,10);
   const rep=spec.lines?[]:repAt(ord);
   const lineRows=spec.lines?ord.slice().sort((x,y)=>y.value-x.value).slice(0,spec.lines):ord;
-  el.innerHTML='<div class="head"><div class="title">'+spec.title+'</div><div class="when">'+(ct?whenLabel(ct,'D')+' 마감':'')+'</div>'+(spec.zoom?'':'<button type="button" class="zoom-btn" data-zoom="'+spec.id+'" aria-label="상세 차트 확대"><span class="zt">상세 </span>↗</button>')+'<button type="button" class="x" data-hide="'+String(spec.id).replace(/^z-/,'')+'" aria-label="이 지표 빼기" title="이 지표 빼기">✕</button>'+'</div>'+(spec.lines?'':'<div style="font-size:12px;color:#5f6b64;margin:2px 2px 4px">대표 · <b>'+(rep.length?rep[rep.length-1].name:'-')+'</b> <strong style="color:#006b49;font-size:15px">'+(rep.length?Math.round(rep[rep.length-1].v):'-')+'%</strong></div>')+'<div class="pm">'+ord.map(r=>{
+  el.innerHTML='<div class="head"><div class="title">'+spec.title+'</div><div class="when">'+(ct?whenLabel(ct,'D')+' 마감':'')+'</div>'+(spec.zoom?'':'<button type="button" class="zoom-btn" data-zoom="'+spec.id+'" aria-label="상세 차트 확대"><span class="zt">상세 </span>↗</button>')+'<button type="button" class="x" data-hide="'+String(spec.id).replace(/^z-/,'')+'" aria-label="이 지표 빼기" title="이 지표 빼기">✕</button>'+'</div>'+(spec.lines?'':'<div class="pm-rep" style="font-size:12px;margin:2px 2px 4px">대표 · <b>'+(rep.length?rep[rep.length-1].name:'-')+'</b> <strong style="font-size:15px">'+(rep.length?Math.round(rep[rep.length-1].v):'-')+'%</strong></div>')+'<div class="pm">'+ord.map(r=>{
     const h=r.history||[],p=h.length>1?h[h.length-2].value:null,dv=p==null?null:Math.round((r.value-p)*10)/10;
     const col=PMC[ord.indexOf(r)%PMC.length];
     return '<a class="r" href="'+KLINK(r)+'" target="_blank" rel="noopener" title="거래 '+fmtUsd(Number(r.volume_usd)||0)+' · Kalshi 원본 차트 열기"><span><u style="background:'+col+'"></u>'+r.name+'</span><div class="t"><i style="width:'+Math.max(2,r.value/mx*100)+'%;background:'+col+'"></i></div><b>'+Math.round(r.value)+'%'+(dv?'<em class="d '+(dv>0?'u':'n')+'">'+(dv>0?'▲':'▼')+Math.abs(dv)+'</em>':'')+'</b></a>';}).join('')+'</div>'+(days>1?'<div class="chart pmc"><canvas></canvas></div>':'')+'<div class="pm-f"><a href="'+KLINK(ord[0])+'" target="_blank" rel="noopener">Kalshi 원본 ↗</a> · '+(spec.note||'확률(%)')+' · 거래 '+fmtUsd(vol)+' · '+(days>1?'일별 추이 '+days+'일':'오늘부터 매일 기록 · 그래프는 2일째부터')+'</div>';
@@ -966,24 +1055,24 @@ function drawPM(spec,data){
       const labels=[...new Set(lineRows.flatMap(r=>(r.history||[]).map(h=>norm(h.date))))].sort();
       const ds=lineRows.map((r,i)=>{const m=new Map((r.history||[]).map(h=>[norm(h.date),Number(h.value)]));
         return {label:r.name,data:labels.map(t=>m.has(t)?m.get(t):null),borderColor:PMC[i%PMC.length],backgroundColor:PMC[i%PMC.length],borderWidth:2,pointRadius:labels.length<8?3:0,pointHitRadius:12,pointHoverRadius:4,tension:.25,spanGaps:true};});
-      const tick={color:'#5f6b64',font:{size:FS,family:FONT}};
+      const tick={color:'#8c96b8',font:{size:FS,family:FONT}};
       charts[spec.id]=new Chart(el.querySelector('canvas'),{type:'line',data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,animation:false,
         interaction:{mode:'index',intersect:false},
         plugins:{legend:{display:false},tooltip:{enabled:true,bodyFont:{size:FS},titleFont:{size:FS},padding:6,callbacks:{title:i=>whenLabel(i[0].label,'D'),label:c=>' '+c.dataset.label+' '+c.parsed.y+'%'}}},
         scales:{x:{ticks:{...tick,maxTicksLimit:4,maxRotation:0,callback(v){return shortLabel(this.getLabelForValue(v),'D');}},grid:{display:false},border:{display:false}},
-                y:{min:0,max:100,ticks:{...tick,maxTicksLimit:3,callback:v=>v+'%'},grid:{color:'#edf1ed'},border:{display:false},position:'right'}}}});
+                y:{min:0,max:100,ticks:{...tick,maxTicksLimit:3,callback:v=>v+'%'},grid:{color:'rgba(148,163,209,.10)'},border:{display:false},position:'right'}}}});
     };
     if(io){lazy.set(el,make);io.observe(el);}else make();
   }else if(days>1){
     const make=()=>{
       const labels=rep.map(x=>x.t);
       const ds=[{label:'대표',data:rep.map(x=>x.v),borderColor:PMC[0],backgroundColor:PMC[0],borderWidth:2,pointRadius:labels.length<8?3:0,pointHitRadius:12,pointHoverRadius:4,tension:.25,spanGaps:true}];
-      const tick={color:'#5f6b64',font:{size:FS,family:FONT}};
+      const tick={color:'#8c96b8',font:{size:FS,family:FONT}};
       charts[spec.id]=new Chart(el.querySelector('canvas'),{type:'line',data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,animation:false,
         interaction:{mode:'index',intersect:false},
         plugins:{legend:{display:false},tooltip:{enabled:true,bodyFont:{size:FS},titleFont:{size:FS},padding:6,callbacks:{title:i=>whenLabel(i[0].label,'D'),label:c=>' '+rep[c.dataIndex].name+' '+c.parsed.y+'%'}}},
         scales:{x:{ticks:{...tick,maxTicksLimit:4,maxRotation:0,callback(v){return shortLabel(this.getLabelForValue(v),'D');}},grid:{display:false},border:{display:false}},
-                y:{min:0,max:100,ticks:{...tick,maxTicksLimit:3,callback:v=>v+'%'},grid:{color:'#edf1ed'},border:{display:false},position:'right'}}}});
+                y:{min:0,max:100,ticks:{...tick,maxTicksLimit:3,callback:v=>v+'%'},grid:{color:'rgba(148,163,209,.10)'},border:{display:false},position:'right'}}}});
     };
     if(io){lazy.set(el,make);io.observe(el);}else make();
   }
@@ -997,6 +1086,7 @@ function drawCard(spec,data){
   const sets=spec.series.map(s=>({...s,pts:getSeries(data,s.id,spec)})).filter(s=>s.pts.length);
   if(!sets.length){if(el)el.remove();return;}
   if(!el){el=document.createElement('div');el.className='card';el.id='c-'+spec.id;host.appendChild(el);}
+  {const ac=getComputedStyle(el).getPropertyValue('--ac1').trim();if(ac){sets[0].color=ac;sets.slice(1).forEach((s,i)=>{if(s.color===ac)s.color=PAL.find(c=>c!==ac&&!sets.some(x=>x.color===c))||'#e2e8f0';});}}
   const labels=[...new Set(sets.flatMap(s=>s.pts.map(p=>p.t)))].sort();
   const single=sets.length===1,isBar=spec.type==='bar';
   const arrs=sets.map(s=>{const m=new Map(s.pts.map(p=>[p.t,p.v]));return labels.map(t=>m.has(t)?m.get(t):null);});
@@ -1010,9 +1100,9 @@ function drawCard(spec,data){
   const make=()=>{
     const dense=labels.length>40;
     const datasets=sets.map((s,i)=>{const arr=arrs[i];
-      if(isBar)return {data:arr,backgroundColor:arr.map(v=>v!=null&&v<0?'#d45c62':s.color),hoverBackgroundColor:arr.map(v=>dk(v!=null&&v<0?'#d45c62':s.color)),borderRadius:dense?0:4,maxBarThickness:30,categoryPercentage:dense?1:.8,barPercentage:dense?1:.85};
-      return {label:s.label,data:arr,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:2,pointRadius:0,pointHitRadius:12,pointHoverRadius:4,pointHoverBackgroundColor:s.color,pointHoverBorderColor:'#fff',pointHoverBorderWidth:2,tension:spec.step||dense?0:.25,stepped:spec.step?'before':false,spanGaps:true,fill:single};});
-    const tick={color:'#5f6b64',font:{size:FS,family:FONT}};
+      if(isBar)return {data:arr,backgroundColor:arr.map(v=>v!=null&&v<0?'#fb7185':s.color),hoverBackgroundColor:arr.map(v=>dk(v!=null&&v<0?'#fb7185':s.color)),borderRadius:dense?0:4,maxBarThickness:30,categoryPercentage:dense?1:.8,barPercentage:dense?1:.85};
+      return {label:s.label,data:arr,borderColor:s.color,backgroundColor:c=>{const a=c.chart.chartArea;if(!a)return s.color+'22';const g=c.chart.ctx.createLinearGradient(0,a.top,0,a.bottom);g.addColorStop(0,s.color+'55');g.addColorStop(1,s.color+'00');return g;},borderWidth:2,pointRadius:0,pointHitRadius:12,pointHoverRadius:4,pointHoverBackgroundColor:s.color,pointHoverBorderColor:'#fff',pointHoverBorderWidth:2,tension:spec.step||dense?0:.25,stepped:spec.step?'before':false,spanGaps:true,fill:single};});
+    const tick={color:'#8c96b8',font:{size:FS,family:FONT}};
     const canvas=el.querySelector('canvas');
     charts[spec.id]=new Chart(canvas,{type:isBar?'bar':'line',data:{labels,datasets},
       options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:isBar&&!dense?12:2}},
@@ -1021,7 +1111,7 @@ function drawCard(spec,data){
         onHover:(evt,els)=>{if(els&&els.length)show(els[0].index);else reset();},
         plugins:{legend:{display:false},tooltip:{enabled:false},barLabels:{fmt:isBar&&!dense?spec.val:null,all:!!spec.labelAll}},
         scales:{x:{ticks:{...tick,maxTicksLimit:spec.zoom?5:4,maxRotation:0,autoSkip:true,callback(v){return shortLabel(this.getLabelForValue(v),spec.freq,longSpan);}},grid:{display:false},border:{display:false}},
-                y:{ticks:{...tick,maxTicksLimit:4,callback:v=>Number(v).toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(v)<10?1:0})},grid:{color:'#edf1ed'},border:{display:false},position:'right'}}},
+                y:{ticks:{...tick,maxTicksLimit:4,callback:v=>Number(v).toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(v)<10?1:0})},grid:{color:'rgba(148,163,209,.10)'},border:{display:false},position:'right'}}},
       plugins:[barLabels,cross]});
     canvas.addEventListener('mouseleave',reset);
   };
@@ -1142,7 +1232,7 @@ function showStatus(data){
 }
 
 let compareChart=null,compareEChart=null,compareView='line';
-const comparePalette=['#087fba','#bd8427'];
+const comparePalette=['#22d3ee','#f472b6'];
 function compareOptions(){
   const a=document.getElementById('compareA'),b=document.getElementById('compareB');
   if(!a||!b||!lastData)return;
@@ -1256,9 +1346,9 @@ function drawCompareNetwork(period,targetId){
   wrap.innerHTML='<div id="netCanvas" style="width:100%;height:480px"></div><div class="pm-f" style="margin-top:6px">굵은 선 = 변화량 상관계수 절대값 0.5 이상 (초록 양(+), 빨강 음(-)) · 큰 버블 = 연결된 지표 상관의 합(영향력) · 상관관계이며 인과관계는 아님</div>';
   netEChart=echarts.init(document.getElementById('netCanvas'));
   netEChart.setOption({tooltip:{formatter:p=>p.dataType==='edge'?nodes[p.data.source].name+' ↔ '+nodes[p.data.target].name+'<br>상관계수 '+p.data.value:nodes[p.dataIndex].name+'<br>영향력 '+p.data.value},
-    legend:{data:groups,bottom:0,textStyle:{fontSize:10,color:'#596b60'}},
+    legend:{data:groups,bottom:0,textStyle:{fontSize:10,color:'#a3acc9'}},
     series:[{type:'graph',layout:'force',roam:true,draggable:true,data:nodes,links,categories:groups.map((g,i)=>({name:g,itemStyle:{color:rgba(i,0.8)}})),
-      label:{show:true,fontSize:10,position:'right',color:'#4a5a50',textBorderColor:'rgba(255,255,255,.85)',textBorderWidth:2},emphasis:{focus:'adjacency',label:{fontWeight:'bold'}},
+      label:{show:true,fontSize:10,position:'right',color:'#d6dbf5',textBorderColor:'rgba(10,15,36,.9)',textBorderWidth:2},emphasis:{focus:'adjacency',label:{fontWeight:'bold'}},
       force:{repulsion:280,edgeLength:[60,150],gravity:.08,friction:.6}}]});
   addEventListener('resize',()=>netEChart&&netEChart.resize(),{once:true});
 }
@@ -1294,9 +1384,9 @@ function runCompare(){
       {label:pa.spec.title+(pa.spec.series.length>1?' · '+pa.ser.label:''),data:za,borderColor:comparePalette[0],backgroundColor:comparePalette[0],borderWidth:2,pointRadius:0,pointHitRadius:10,tension:.2},
       {label:pb.spec.title+(pb.spec.series.length>1?' · '+pb.ser.label:''),data:zb,borderColor:comparePalette[1],backgroundColor:comparePalette[1],borderWidth:2,pointRadius:0,pointHitRadius:10,tension:.2}
     ]},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,boxWidth:8,font:{size:11,family:FONT}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y.toFixed(2)+'σ'}}},
-      scales:{x:{ticks:{color:'#68776e',font:{size:10},maxTicksLimit:8,maxRotation:0},grid:{display:false},border:{display:false}},
-        y:{title:{display:true,text:'표준점수 (σ)',font:{size:10}},ticks:{color:'#68776e',font:{size:10}},grid:{color:'#edf1ed'},border:{display:false}}}}});
+      plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,boxWidth:8,color:'#c3c9e8',font:{size:11,family:FONT}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y.toFixed(2)+'σ'}}},
+      scales:{x:{ticks:{color:'#8c96b8',font:{size:10},maxTicksLimit:8,maxRotation:0},grid:{display:false},border:{display:false}},
+        y:{title:{display:true,text:'표준점수 (σ)',font:{size:10}},ticks:{color:'#8c96b8',font:{size:10}},grid:{color:'rgba(148,163,209,.10)'},border:{display:false}}}}});
   }
 }
 document.getElementById('compareRun').addEventListener('click',runCompare);
@@ -1321,9 +1411,9 @@ function drawBudgetTreemap(data){
     series:[{type:'treemap',data:rows,roam:false, nodeClick:false, breadcrumb:{show:false},
       visibleMin:1, sort:'desc', squareRatio:1.12, leafDepth:1,
       label:{show:true,formatter:p=>p.name+'\\n'+Number(p.value).toLocaleString('ko-KR',{maximumFractionDigits:1})+'조',fontSize:12,lineHeight:18,color:'#fff',overflow:'truncate'},
-      upperLabel:{show:false}, itemStyle:{borderColor:'#fff',borderWidth:3,gapWidth:3},
-      levels:[{itemStyle:{borderColor:'#fff',borderWidth:3,gapWidth:3}}],
-      emphasis:{itemStyle:{borderColor:'#20392b',borderWidth:3},label:{fontWeight:'bold'}}
+      upperLabel:{show:false}, itemStyle:{borderColor:'#0a0f24',borderWidth:3,gapWidth:3},
+      levels:[{itemStyle:{borderColor:'#0a0f24',borderWidth:3,gapWidth:3}}],
+      emphasis:{itemStyle:{borderColor:'#22d3ee',borderWidth:3},label:{fontWeight:'bold'}}
     }]
   },true);
   const year=rows.map(x=>x.date).filter(Boolean).sort().slice(-1)[0]||'';
