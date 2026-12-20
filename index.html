@@ -252,6 +252,10 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(8,134,93,.35);outlin
 @media (hover:hover) and (pointer:fine){.card:hover .zoom-btn{border-color:#c8ddd0;color:#087b56}}
 @media(max-width:700px){.zoom-btn{padding:4px 6px;font-size:9.5px}.card::before{width:2px}}
 @media(prefers-reduced-motion:reduce){.zoom-btn:active{transform:none}}
+/* Apple-style materials & type: solid chrome when transparency is reduced; small text gets neutral tracking */
+.top{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px) saturate(160%)}
+@media (prefers-reduced-transparency:reduce){.top{background:#f5f7f4;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(max-width:700px){.title,.lg,h2 small,.when{letter-spacing:0}}
 </style>
 <style> 
 /* ---- Macro comparison & correlation workspace ---- */
