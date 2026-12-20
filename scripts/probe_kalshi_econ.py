@@ -27,22 +27,29 @@ def main():
     try:
         rows = econ_series()
         print(f"ECON SERIES: {len(rows)}")
-        for s in rows:
-            print(f"{s.get('ticker')}\t{(s.get('title') or '')[:90]}")
     except Exception as exc:
         print("series list failed:", exc)
-    cands = ["KXPCECORE", "KXCOREPCE", "KXPCE", "KXINITCLAIMS", "KXJOBLESSCLAIMS", "KXCLAIMS",
-             "KXRETAILSALES", "KXRETAIL", "KXHOUSINGSTARTS", "KXEXISTINGHOMESALES", "KXNEWHOMESALES",
-             "KXBUILDINGPERMITS", "KXMORTGAGERATE", "KXAAAGASW", "KXGASPRICE", "KXCONSUMERCONF",
-             "KXISM", "KXBOEDECISION", "KXBOJDECISION", "KXECBDECISION", "KXBOCDECISION",
-             "KXGDPNOW", "KXECONPATH", "KXCBDECISIONKOREA", "KXHOUSINGINFLATION"]
+    cands = ["KXPCECORE", "KXJOBLESSCLAIMS", "KXJOBLESS", "KXRETAIL", "KXHOUSESTART", "KXHOUSINGSTART",
+             "KXHOME", "KXNHSALES", "KXEHSHARE", "KXEXUSHOME", "KXUSHOME", "KXMORTGAGERATE", "KX30YMORTW",
+             "KXFRM", "KXAAAGASW", "KXDIESEL", "KXDIESELW", "KXOILW", "KXUSMICHCSP", "KXISMSERVICES",
+             "KXUSISMSERV", "KXCBDECISIONCANADA", "KXCBDECISIONJAPAN", "KXCBDECISIONENGLAND",
+             "KXCBDECISIONMEXICO", "KXCBDECISIONKOREA", "KXBOE", "KXECB", "KXCBDECISIONEU", "KXECBRATE",
+             "KXGDPNOM", "KXCPICOREYOY", "KXECONPATH", "KXNBERRECESSQ", "KXRECSSNBER", "KXCPIGAS",
+             "KXBUILDPERMS", "KXCBDECISIONECB", "KXCBDECISIONEUROPE", "KXFEDHIKE", "KXUMICHOVR"]
+    import time
     for c in cands:
-        try:
-            d = get(f"/markets?series_ticker={c}&status=open&limit=200")
-            mk = d.get("markets", [])
-            print(f"CAND {c}: open={len(mk)} sample={[m.get('yes_sub_title') for m in mk[:3]]}")
-        except Exception as exc:
-            print(f"CAND {c}: error {exc}")
+        for attempt in range(4):
+            try:
+                d = get(f"/markets?series_ticker={c}&status=open&limit=200")
+                mk = d.get("markets", [])
+                ev = sorted({(m.get("event_ticker") or "") for m in mk})[:3]
+                print(f"CAND {c}: open={len(mk)} events={ev} sample={[(m.get('yes_sub_title'), m.get('last_price_dollars')) for m in mk[:4]]}")
+                break
+            except Exception as exc:
+                if attempt == 3:
+                    print(f"CAND {c}: error {exc}")
+                time.sleep(3 * (attempt + 1))
+        time.sleep(1.2)
 
 
 if __name__ == "__main__":
