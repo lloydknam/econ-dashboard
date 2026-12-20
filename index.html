@@ -218,9 +218,9 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(8,134,93,.35);outlin
  .card{padding:9px 9px 6px;border-radius:11px}
  .title{font-size:12px}
  .big{font-size:22px}
- .big small{font-size:10.5px}
- .delta{font-size:10.5px}
- .lg{font-size:10.5px}
+ .big small{font-size:11px}
+ .delta{font-size:11px}
+ .lg{font-size:11px}
  .lg b{font-size:13px}
  .chart{height:112px}
  .when{font-size:9.5px}
@@ -257,6 +257,9 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(8,134,93,.35);outlin
 .top{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px) saturate(160%)}
 @media (prefers-reduced-transparency:reduce){.top{background:#f5f7f4;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(max-width:700px){.title,.lg,h2 small,.when{letter-spacing:0}}
+@media(max-width:700px){.pm .d{font-size:10.5px}.pm-f{font-size:11px}}
+@media(pointer:coarse){.menu a,.gear,.zoom-btn,.head .x,.viz-tab,.compare-run{position:relative}.menu a::before,.gear::before,.zoom-btn::before,.head .x::before,.viz-tab::before,.compare-run::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}.menu{padding:4px 0;margin:-4px 0}.budget-tree-tab{position:relative}.budget-tree-tab::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}}
+@media(max-width:700px){.card{padding-left:6px;padding-right:6px}.chart{margin-left:-4px;margin-right:-4px;width:calc(100% + 8px)}}
 </style>
 <style> 
 /* ---- Macro comparison & correlation workspace ---- */
