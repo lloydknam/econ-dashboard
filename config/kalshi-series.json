@@ -75,5 +75,124 @@
   "series": "KXGDP",
   "earliest_event": true,
   "near50": 5
+ },
+ {
+  "series": "KXPCECORE",
+  "earliest_event": true,
+  "near50": 5
+ },
+ {
+  "series": "KXCPICOREYOY",
+  "earliest_event": true,
+  "near50": 5
+ },
+ {
+  "series": "KXJOBLESSCLAIMS",
+  "earliest_event": true,
+  "near50": 5
+ },
+ {
+  "series": "KXHOUSINGSTART",
+  "earliest_event": true,
+  "near50": 5
+ },
+ {
+  "series": "KXBUILDPERMS",
+  "earliest_event": true,
+  "near50": 5
+ },
+ {
+  "series": "KXNHSALES",
+  "earliest_event": true,
+  "near50": 5
+ },
+ {
+  "series": "KXEXUSHOME",
+  "earliest_event": true,
+  "near50": 5
+ },
+ {
+  "series": "KXMORTGAGERATE",
+  "earliest_event": true,
+  "near50": 5
+ },
+ {
+  "series": "KXAAAGASW",
+  "earliest_event": true,
+  "near50": 5
+ },
+ {
+  "series": "KXDIESELW",
+  "earliest_event": true,
+  "near50": 5
+ },
+ {
+  "series": "KXUSISMSERV",
+  "earliest_event": true,
+  "near50": 5
+ },
+ {
+  "series": "KXECONPATH",
+  "top": 4
+ },
+ {
+  "series": "KXCBDECISIONCANADA",
+  "earliest_event": true,
+  "top": 5,
+  "names": {
+   "Cut more than 25bps": "인하>25bp",
+   "Cut 1-25bps": "인하≤25bp",
+   "Maintain current rate": "동결",
+   "Hike 1-25bps": "인상≤25bp",
+   "Hike more than 25bps": "인상>25bp"
+  }
+ },
+ {
+  "series": "KXCBDECISIONJAPAN",
+  "earliest_event": true,
+  "top": 5,
+  "names": {
+   "Cut more than 25bps": "인하>25bp",
+   "Cut 1-25bps": "인하≤25bp",
+   "Maintain current rate": "동결",
+   "Hike 1-25bps": "인상≤25bp",
+   "Hike more than 25bps": "인상>25bp"
+  }
+ },
+ {
+  "series": "KXCBDECISIONENGLAND",
+  "earliest_event": true,
+  "top": 5,
+  "names": {
+   "Cut more than 25bps": "인하>25bp",
+   "Cut 1-25bps": "인하≤25bp",
+   "Maintain current rate": "동결",
+   "Hike 1-25bps": "인상≤25bp",
+   "Hike more than 25bps": "인상>25bp"
+  }
+ },
+ {
+  "series": "KXCBDECISIONMEXICO",
+  "earliest_event": true,
+  "top": 5,
+  "names": {
+   "Cut more than 25bps": "인하>25bp",
+   "Cut 1-25bps": "인하≤25bp",
+   "Maintain current rate": "동결",
+   "Hike 1-25bps": "인상≤25bp",
+   "Hike more than 25bps": "인상>25bp"
+  }
+ },
+ {
+  "series": "KXCBDECISIONEU",
+  "earliest_event": true,
+  "top": 5,
+  "names": {
+   "Cut more than 25bps": "인하>25bp",
+   "Cut 1-25bps": "인하≤25bp",
+   "Maintain current rate": "동결",
+   "Hike 1-25bps": "인상≤25bp",
+   "Hike more than 25bps": "인상>25bp"
+  }
  }
 ]
