@@ -13,7 +13,8 @@ on:
       - "config/kalshi-series.json"
       - ".github/workflows/refresh-official-macro.yml"
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 21 * * *"      # 매일 06:17 KST (미국장 마감 뒤)
+    - cron: "47 7 * * 1-5"     # 평일 16:47 KST (국내장 마감 뒤)
 
 permissions:
   contents: write
