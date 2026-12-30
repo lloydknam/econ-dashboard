@@ -1,55 +1,56 @@
-"""Probe Kalshi public API for economics series tickers (read-only diagnostic)."""
+"""List open Kalshi events for every configured series (read-only diagnostic)."""
 import json
+import re
+import time
 import urllib.request
+from pathlib import Path
 
 BASE = "https://api.elections.kalshi.com/trade-api/v2"
+CONFIG = Path(__file__).resolve().parents[1] / "config" / "kalshi-series.json"
 
 
 def get(path):
-    req = urllib.request.Request(BASE + path, headers={"User-Agent": "econ-dashboard-probe/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read().decode("utf-8"))
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(BASE + path, headers={"User-Agent": "econ-dashboard-probe/1.0"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except Exception:
+            if attempt == 3:
+                raise
+            time.sleep(3 * (attempt + 1))
 
 
-def econ_series():
-    out, cursor = [], ""
-    for _ in range(20):
-        q = "/series?category=Economics&limit=200" + (f"&cursor={cursor}" if cursor else "")
-        d = get(q)
-        out.extend(d.get("series", []))
-        cursor = d.get("cursor") or ""
-        if not cursor:
-            break
-    return out
+def show(series):
+    try:
+        markets = get(f"/markets?series_ticker={series}&status=open&limit=1000").get("markets", [])
+    except Exception as exc:
+        print(f"{series}: error {exc}")
+        return
+    events = {}
+    for m in markets:
+        events.setdefault(m.get("event_ticker"), []).append(m)
+    print(f"{series}: {len(events)} open event(s)")
+    for ev, ms in sorted(events.items(), key=lambda kv: min(m.get("close_time") or "9" for m in kv[1])):
+        priced = sum(1 for m in ms if float(m.get("last_price_dollars") or 0) > 0)
+        sample = [(m.get("yes_sub_title"), m.get("last_price_dollars"), m.get("yes_bid_dollars"), m.get("yes_ask_dollars")) for m in ms[:8]]
+        print(f"  {ev} close={min(m.get('close_time') or '' for m in ms)} n={len(ms)} traded={priced} title={ms[0].get('title')!r} {sample}")
 
 
 def main():
-    try:
-        rows = econ_series()
-        print(f"ECON SERIES: {len(rows)}")
-    except Exception as exc:
-        print("series list failed:", exc)
-    cands = ["KXPCECORE", "KXJOBLESSCLAIMS", "KXJOBLESS", "KXRETAIL", "KXHOUSESTART", "KXHOUSINGSTART",
-             "KXHOME", "KXNHSALES", "KXEHSHARE", "KXEXUSHOME", "KXUSHOME", "KXMORTGAGERATE", "KX30YMORTW",
-             "KXFRM", "KXAAAGASW", "KXDIESEL", "KXDIESELW", "KXOILW", "KXUSMICHCSP", "KXISMSERVICES",
-             "KXUSISMSERV", "KXCBDECISIONCANADA", "KXCBDECISIONJAPAN", "KXCBDECISIONENGLAND",
-             "KXCBDECISIONMEXICO", "KXCBDECISIONKOREA", "KXBOE", "KXECB", "KXCBDECISIONEU", "KXECBRATE",
-             "KXGDPNOM", "KXCPICOREYOY", "KXECONPATH", "KXNBERRECESSQ", "KXRECSSNBER", "KXCPIGAS",
-             "KXBUILDPERMS", "KXCBDECISIONECB", "KXCBDECISIONEUROPE", "KXFEDHIKE", "KXUMICHOVR"]
-    import time
-    for c in cands:
-        for attempt in range(4):
-            try:
-                d = get(f"/markets?series_ticker={c}&status=open&limit=200")
-                mk = d.get("markets", [])
-                ev = sorted({(m.get("event_ticker") or "") for m in mk})[:3]
-                print(f"CAND {c}: open={len(mk)} events={ev} sample={[(m.get('yes_sub_title'), m.get('last_price_dollars')) for m in mk[:4]]}")
-                break
-            except Exception as exc:
-                if attempt == 3:
-                    print(f"CAND {c}: error {exc}")
-                time.sleep(3 * (attempt + 1))
-        time.sleep(1.2)
+    configured = [s["series"] for s in json.loads(CONFIG.read_text(encoding="utf-8"))]
+    for s in configured:
+        show(s)
+        time.sleep(1)
+    print("== related series ==")
+    rows = get("/series").get("series") or []
+    print("series total", len(rows))
+    pat = re.compile(r"korea|kospi|mortgage|soft landing|state of the economy|economic path|stagflation", re.I)
+    for r in rows:
+        if r.get("ticker") not in configured and pat.search((r.get("title") or "") + " " + (r.get("ticker") or "")):
+            print("RELATED", r.get("title"), r.get("category"))
+            show(r["ticker"])
+            time.sleep(1)
 
 
 if __name__ == "__main__":
