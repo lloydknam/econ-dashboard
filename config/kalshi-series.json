@@ -46,9 +46,11 @@
  },
  {
   "series": "KXRECSSNBER",
+  "earliest_event": true,
+  "roll_days": 45,
   "names": {
    "Yes": "침체 여부",
-   "Starts": "침체 시작"
+   "Starts": "침체 여부"
   }
  },
  {
@@ -114,6 +116,8 @@
  {
   "series": "KXMORTGAGERATE",
   "earliest_event": true,
+  "roll_days": 14,
+  "mid_if_stale": true,
   "near50": 5
  },
  {

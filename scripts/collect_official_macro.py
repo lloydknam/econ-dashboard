@@ -604,13 +604,28 @@ def _usd(m):
         return 0.0
 
 
+def pick_event(markets, roll_days, now):
+    """Markets of the nearest event; move on to the next one `roll_days` before it closes.
+
+    The expiring event is kept while Kalshi has not opened a successor yet.
+    """
+    events = {}
+    for m in markets:
+        events.setdefault(m.get("event_ticker"), []).append(m)
+    ordered = sorted(events.values(), key=lambda ms: min(m.get("close_time") or "9" for m in ms))
+    cutoff = (now + timedelta(days=roll_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for ms in ordered:
+        if min(m.get("close_time") or "9" for m in ms) > cutoff:
+            return ms
+    return ordered[-1]
+
+
 def fetch_kalshi_group(spec, previous_rows, today):
     import re as _re
     data = get_json(f"{KALSHI_BASE}/markets?series_ticker={spec['series']}&status=open&limit=200")
     mk = data.get("markets", [])
     if spec.get("earliest_event") and mk:
-        first = min(mk, key=lambda m: m.get("close_time") or "9")
-        mk = [m for m in mk if m.get("event_ticker") == first.get("event_ticker")]
+        mk = pick_event(mk, int(spec.get("roll_days") or 0), datetime.now(timezone.utc))
     # Kalshi-style total: every open market in the group, not just the rows shown.
     group_total = round(sum(_usd(m) for m in mk), 2)
     prev = {str(r.get("series")): r for r in previous_rows}
@@ -620,6 +635,8 @@ def fetch_kalshi_group(spec, previous_rows, today):
         bid, ask = _kdollar(m.get("yes_bid_dollars")), _kdollar(m.get("yes_ask_dollars"))
         mid = (bid + ask) / 2 if bid is not None and ask is not None and ask > 0 else None
         prob = last if last else mid
+        if spec.get("mid_if_stale") and last and mid is not None and not bid <= last <= ask:
+            prob = mid  # last trade is outside the live quote, so it is stale
         if prob is None:
             continue
         cand.append((m, prob, bid, ask))
