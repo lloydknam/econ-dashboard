@@ -781,6 +781,8 @@ K('g-emp','et52','일용근로자','M',[['K:st_52','일용근로자']],{d:0,unit
 /* 예측시장 (Kalshi) */
 CARDS.push({box:'g-pm',id:'pm_bok',title:'금통위 결과 예상',freq:'D',pm:'KXCBDECISIONKOREA',top:5,order:['C25P','C25','HOLD','H25','H25P'],series:[]});
 CARDS.push({box:'g-pm',id:'pm_kospi',title:'코스피 연중 도달 수준',yr:1,freq:'D',pm:'KXKOSPI',top:6,series:[]});
+CARDS.push({box:'g-pm',id:'pm_krgdp',title:'한국 분기 GDP(전기비)',freq:'D',pm:'KXKRGDPQOQ',top:5,note:'Kalshi · 50% 부근 구간',series:[]});
+CARDS.push({box:'g-pm',id:'pm_krunemp',title:'한국 실업률(계절조정)',freq:'D',pm:'KXKRUNEMP',top:5,note:'Kalshi · 50% 부근 구간',series:[]});
 CARDS.push({box:'g-pm',id:'pm_pres',title:'차기 대통령 예측',freq:'D',pm:'KXKOREAPRES',top:8,series:[],lines:4});
 CARDS.push({box:'g-pm',id:'pm_fed',title:'미국 FOMC 결정',freq:'D',pm:'KXFEDDECISION',top:6,series:[]});
 CARDS.push({box:'g-pm',id:'pm_rec',title:'미국 경기침체',yr:1,freq:'D',pm:'KXRECSSNBER',top:3,series:[]});
@@ -971,8 +973,8 @@ function valsInner(spec,sets,arrs,idx,exact){
 }
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const f=lazy.get(e.target);if(f){lazy.delete(e.target);io.unobserve(e.target);f();}}});},{rootMargin:'500px 0px'}):null;
 
-const NEWDEF=['pm_bok','pm_kospi','pm_pres','pm_fed','pm_rec','pm_cpic','pm_pay','pm_u3','pm_gdp','pm_pce','pm_cpicy','pm_claims','pm_hstart','pm_permit','pm_nhsale','pm_exhome','pm_mort','pm_gas','pm_diesel','pm_ismsvc','pm_econpath','pm_boc','pm_boj','pm_boe','pm_banxico','pm_ecb'];
-const DEF=['pm_bok','pm_kospi','pm_pres','pm_fed','pm_rec','pm_cpic','pm_pay','pm_u3','pm_gdp','kospi','kosdaq','fx','jpy','rates','ktb510','corp',
+const NEWDEF=['pm_bok','pm_kospi','pm_krgdp','pm_krunemp','pm_pres','pm_fed','pm_rec','pm_cpic','pm_pay','pm_u3','pm_gdp','pm_pce','pm_cpicy','pm_claims','pm_hstart','pm_permit','pm_nhsale','pm_exhome','pm_mort','pm_gas','pm_diesel','pm_ismsvc','pm_econpath','pm_boc','pm_boj','pm_boe','pm_banxico','pm_ecb'];
+const DEF=['pm_bok','pm_kospi','pm_krgdp','pm_krunemp','pm_pres','pm_fed','pm_rec','pm_cpic','pm_pay','pm_u3','pm_gdp','kospi','kosdaq','fx','jpy','rates','ktb510','corp',
  'gdp','cpi','unemp','jobs','prod_all','prod_svc','esi','csi1',
  'policy','m2','hh','loanrate','fxres','ca','trade','apt',
  'tax','exp','bal','ktb_bal','t_vat','int','debt','debt_gdp','of_wel',
