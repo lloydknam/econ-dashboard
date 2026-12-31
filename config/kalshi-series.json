@@ -16,6 +16,18 @@
   "labels": {}
  },
  {
+  "series": "KXKRGDPQOQ",
+  "earliest_event": true,
+  "near50": 5,
+  "mid_if_stale": true
+ },
+ {
+  "series": "KXKRUNEMP",
+  "earliest_event": true,
+  "near50": 5,
+  "mid_if_stale": true
+ },
+ {
   "series": "KXKOREAPRES",
   "top": 8,
   "labels": {
