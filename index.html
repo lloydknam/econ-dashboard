@@ -860,7 +860,7 @@ const whenLabel=(iso,f)=>{const y=iso.slice(2,4),m=Number(iso.slice(5,7)),d=Numb
 /* ---------- 데이터 가공 ---------- */
 const RNG={m3:3,m6:6,y1:12,y2:24,y3:36,y5:60,y10:120};
 function getSeries(data,id,spec){
-  const idx=data._idx||(data._idx=new Map([...(data.ecos||[]),...(data.fred||[]),...(data.market||[]),...(data.kosis||[]),...(data.fiscal||[]),...(data.kalshi||[])].map(x=>[x.series,x])));
+  const idx=data._idx||(data._idx=new Map([...(data.ecos||[]),...(data.fred||[]),...(data.market||[]),...(data.kosis||[]),...(data.kalshi||[])].map(x=>[x.series,x])));
   let row=null;for(const k of String(id).split('|')){const r=idx.get(k);if(r&&Array.isArray(r.history)&&r.history.length){row=r;break;}}
   if(!row)return [];
   let pts=row.history.map(p=>({t:norm(p.date),v:Number(p.value)})).filter(p=>Number.isFinite(p.v));
@@ -1167,7 +1167,6 @@ function showStatus(data){
   if(String(data.fred_status||'').startsWith('REFRESH FAILED'))bad.push('FRED 수집 지연');
   if(String(data.market_status||'').startsWith('REFRESH FAILED'))bad.push('시세(네이버·야후) 수집 지연');
   if(String(data.kosis_status||'').startsWith('REFRESH FAILED'))bad.push('KOSIS 수집 지연');
-  if(String(data.fiscal_status||'').startsWith('REFRESH FAILED'))bad.push('열린재정 수집 지연');
   const n=document.getElementById('notice');
   n.textContent=bad.length?bad.join(' · ')+' — 직전 수집값 표시 중':'';
   n.classList.toggle('on',bad.length>0);

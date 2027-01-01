@@ -506,85 +506,6 @@ def collect_kosis():
     return out, ("; ".join(errors) if errors else "OK")
 
 
-# ------------------------------------------------------- OpenFiscal (열린재정) ----
-def fetch_openfiscal_year(key, year):
-    """Sum 세출예산(확정) by 분야 and 소관(부처) for one fiscal year; amounts converted from 천원 to 조원."""
-    by_fld, by_off, by_ep, total, page, got = {}, {}, {}, 0.0, 1, 0
-    while True:
-        url = "https://openapi.openfiscaldata.go.kr/ExpenditureBudgetInit5?" + urllib.parse.urlencode({
-            "Key": key, "Type": "json", "pIndex": page, "pSize": 1000, "FSCL_YY": year})
-        payload = get_json(url)
-        if isinstance(payload, str):  # the API double-encodes some error payloads
-            payload = json.loads(payload)
-        block = payload.get("ExpenditureBudgetInit5")
-        if not block:
-            raise RuntimeError(str((payload.get("RESULT") or payload))[:120])
-        head = block[0]["head"]
-        count = int(head[0]["list_total_count"])
-        code = (head[1].get("RESULT") or {}).get("CODE", "")
-        if code != "INFO-000":
-            raise RuntimeError(code)
-        rows = block[1].get("row", [])
-        for r in rows:
-            if (r.get("FIN_DE_EP_NM") or "") != "일반지출":
-                continue  # exclude 내부거래·보전지출 (double counting)
-            amt = r.get("Y_YY_DFN_MEDI_KCUR_AMT")
-            if amt is None:
-                amt = r.get("Y_YY_MEDI_KCUR_AMT")
-            if amt is None:
-                continue
-            v = float(amt) / 1e9
-            total += v
-            by_fld[r.get("FLD_NM") or "기타"] = by_fld.get(r.get("FLD_NM") or "기타", 0.0) + v
-            by_off[r.get("OFFC_NM") or "기타"] = by_off.get(r.get("OFFC_NM") or "기타", 0.0) + v
-        got += len(rows)
-        if not rows or got >= count:
-            break
-        page += 1
-    return total, by_fld, by_off, by_ep
-
-
-def collect_fiscal(previous_rows):
-    key = os.environ.get("OPENFISCAL_API_KEY", "").strip()
-    if not key:
-        return [], "SKIPPED (OPENFISCAL_API_KEY not set)"
-    this_year = date.today().year
-    table = {}  # series id -> {year: value}
-    names = {}
-    for r in previous_rows:
-        names[r["series"]] = r.get("name", r["series"])
-        table[r["series"]] = {h["date"]: h["value"] for h in r.get("history", [])}
-    if "OF:META:v2" not in table:  # older, unfiltered aggregates are discarded
-        table, names = {}, {}
-    cached = set(table.get("OF:META:v2", {}))
-    errors = []
-    for year in range(this_year - 6, this_year + 1):
-        if str(year) in cached and year < this_year - 1:
-            continue  # settled years are not refetched
-        try:
-            total, fld, off, ep = fetch_openfiscal_year(key, year)
-        except Exception as exc:
-            errors.append(f"{year}: {exc}")
-            continue
-        table.setdefault("OF:TOTAL", {})[str(year)] = total
-        names["OF:TOTAL"] = "세출예산 총계"
-        for nm, v in fld.items():
-            table.setdefault("OF:FLD:" + nm, {})[str(year)] = v
-            names["OF:FLD:" + nm] = nm
-        table.setdefault("OF:META:v2", {})[str(year)] = 1.0
-        names["OF:META:v2"] = "meta"
-        for nm, v in off.items():
-            table.setdefault("OF:OFFC:" + nm, {})[str(year)] = v
-            names["OF:OFFC:" + nm] = nm
-    rows = []
-    for sid, hist in table.items():
-        history = [{"date": y, "value": round(hist[y], 3)} for y in sorted(hist)][-10:]
-        if history:
-            rows.append({"name": names.get(sid, sid), "series": sid, "date": history[-1]["date"],
-                         "value": history[-1]["value"], "unit": "조원", "source": "열린재정", "history": history})
-    return rows, ("; ".join(errors) if errors else "OK")
-
-
 # ---------------------------------------------------------------- kalshi ----
 KALSHI_BASE = "https://api.elections.kalshi.com/trade-api/v2"
 
@@ -799,7 +720,6 @@ def main():
             previous = json.loads(OUT.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             previous = {}
-    previous["fiscal"] = [r for r in previous.get("fiscal", []) if not str(r.get("series", "")).startswith("OF:EP:")]
 
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     store, meta = load_long()
@@ -811,7 +731,6 @@ def main():
     write_long(store, meta, touched)
     for rows in (fred, ecos, market, kosis):
         trim_main(rows)
-    fiscal, fiscal_status = collect_fiscal(previous.get("fiscal", []))
     kalshi_rows, kalshi_status = collect_kalshi(previous.get("kalshi", []))
     kalshi_at = now if not kalshi_status.startswith(("SKIPPED", "REFRESH FAILED")) else previous.get("kalshi_updated_at_utc", "")
 
@@ -841,7 +760,6 @@ def main():
         market_status = "REFRESH FAILED; retained previous data — " + market_status
 
     kosis_rows, kosis_at, kosis_status = settle(previous.get("kosis", []), previous.get("kosis_updated_at_utc", ""), kosis, kosis_status, now, "kosis")
-    fiscal_rows, fiscal_at, fiscal_status = settle(previous.get("fiscal", []), previous.get("fiscal_updated_at_utc", ""), fiscal, fiscal_status, now, "fiscal")
 
     payload = {
         "updated_at_utc": now,
@@ -857,9 +775,6 @@ def main():
         "kosis_updated_at_utc": kosis_at,
         "kosis_status": kosis_status,
         "kosis": kosis_rows,
-        "fiscal_updated_at_utc": fiscal_at,
-        "fiscal_status": fiscal_status,
-        "fiscal": fiscal_rows,
         "kalshi_updated_at_utc": kalshi_at,
         "kalshi_status": kalshi_status,
         "kalshi": kalshi_rows,
@@ -867,7 +782,7 @@ def main():
     # Compact JSON keeps the file small for mobile downloads.
     OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"Long history: {len(store)} series in {HIST} ({len(touched)} refreshed)")
-    print(f"Wrote {OUT}: FRED={len(fred_rows)} (fresh {len(fred)}), ECOS={len(ecos_rows)} (fresh {len(ecos)}), MARKET={len(market_rows)} (fresh {len(market)}), KOSIS={len(kosis_rows)}, FISCAL={len(fiscal_rows)}")
+    print(f"Wrote {OUT}: FRED={len(fred_rows)} (fresh {len(fred)}), ECOS={len(ecos_rows)} (fresh {len(ecos)}), MARKET={len(market_rows)} (fresh {len(market)}), KOSIS={len(kosis_rows)}")
 
 
 if __name__ == "__main__":
