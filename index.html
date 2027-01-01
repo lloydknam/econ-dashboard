@@ -400,7 +400,7 @@ h2{flex-wrap:wrap;row-gap:2px}h2 small{min-width:0;letter-spacing:.02em!importan
     <button class="gear" id="gear" type="button">⚙ 지표 편집</button>
   </div>
   <nav class="menu" id="menu" aria-label="카테고리">
-    <a href="#fin" data-s="fin" class="on">금융</a><a href="#eco" data-s="eco">경제</a><a href="#mon" data-s="mon">통화·대외</a><a href="#fis" data-s="fis">재정</a><a href="#emp" data-s="emp">고용</a><a href="#bud" data-s="bud">예산</a><a href="#pm" data-s="pm">예측</a><a href="#us" data-s="us">미국</a><a href="#compare" data-s="compare">비교분석</a>
+    <a href="#fin" data-s="fin" class="on">금융</a><a href="#eco" data-s="eco">경제</a><a href="#mon" data-s="mon">통화·대외</a><a href="#fis" data-s="fis">재정</a><a href="#emp" data-s="emp">고용</a><a href="#pm" data-s="pm">예측</a><a href="#us" data-s="us">미국</a><a href="#compare" data-s="compare">비교분석</a>
   </nav>
 </header>
 <div class="notice" id="notice"></div>
@@ -419,19 +419,6 @@ h2{flex-wrap:wrap;row-gap:2px}h2 small{min-width:0;letter-spacing:.02em!importan
 
 <section id="emp"><h2>고용 <small>경제활동인구조사 · 월간</small></h2>
 <div class="grid" id="g-emp"></div></section>
-
-<section id="bud"><h2>예산 <small>분야·소관 부처별 세출예산</small></h2>
-<div class="budget-tree-panel">
-  <div class="budget-tree-head"><div><strong>세출예산 구성 한눈에 보기</strong><small>열린재정 기준 · 면적은 해당 항목의 예산 규모에 비례</small></div>
-    <div class="budget-tree-tabs" role="group" aria-label="예산 트리맵 기준">
-      <button type="button" class="budget-tree-tab active" data-budget-tree="field" aria-pressed="true">분야별</button>
-      <button type="button" class="budget-tree-tab" data-budget-tree="office" aria-pressed="false">소관 기관별</button>
-    </div>
-  </div>
-  <div id="budgetTreeChart" role="img" aria-label="분야별 또는 소관 기관별 세출예산 트리맵"></div>
-  <div class="budget-tree-foot" id="budgetTreeFoot">자료를 불러오는 중입니다.</div>
-</div>
-<div class="grid" id="g-bud"></div></section>
 
 <section id="pm"><h2>예측시장 <small>Kalshi 베팅 확률(한국·미국)</small></h2>
 <div class="grid" id="g-pm"></div></section>
@@ -597,12 +584,6 @@ K('g-fis','debt','국가채무','A',[['K:debt','국가채무']],{d:0,unit:'조�
 K('g-fis','debt_gdp','국가채무 GDP 대비','A',[['K:debt_gdp','비율']],{d:1,unit:'%',type:'bar',win:8,labelAll:true,delta:df('%p',1)});
 K('g-fis','debt_central','중앙정부 채무','A',[['K:debt_central','중앙']],{d:0,unit:'조원',type:'bar',win:8,labelAll:true,delta:pct});
 K('g-fis','debt_local','지방정부 순채무','A',[['K:debt_local','지방']],{d:1,unit:'조원',type:'bar',win:8,labelAll:true,delta:pct});
-K('g-bud','of_total','세출예산 총계','A',[['OF:TOTAL','총계']],{d:0,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-[['of_wel','사회복지'],['of_hlt','보건'],['of_edu','교육'],['of_cul','문화및관광'],['of_env','환경'],['of_sci','과학기술'],['of_com','통신'],['of_def','국방'],
- ['of_dip','통일·외교'],['of_pub','공공질서및안전'],['of_agr','농림수산'],['of_ind','산업·중소기업및에너지'],['of_trn','교통및물류'],['of_reg','국토및지역개발'],['of_adm','일반·지방행정']]
- .forEach(([id,nm])=>K('g-bud',id,'예산 '+nm,'A',[['OF:FLD:'+nm,nm]],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct}));
-[['of_moe','교육부','교육부'],['of_mol','고용노동부','고용노동부'],['of_mcst','문화체육관광부','문화체육관광부'],['of_mcee','기후에너지(환경)부','기후에너지환경부|OF:OFFC:기후에너지부|OF:OFFC:환경부']]
- .forEach(([id,t,ids])=>K('g-bud',id,'예산 '+t,'A',[['OF:OFFC:'+ids,t]],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct}));
 
 /* 글로벌 금리·환율·원자재 (FRED) */
 K('g-fin','us5y','미 국채 5년·1년','D',[['DGS5','5년'],['DGS1','1년']],{d:2,unit:'%'});
@@ -686,45 +667,6 @@ K('g-us','pcec','실질 소비지출(전년비)','M',[['PCEC96','소비']],{d:1,
 K('g-us','gpdi','민간 총투자','Q',[['GPDI','투자']],{d:2,unit:'조$',scale:1/1e3,type:'bar',win:8,labelAll:true});
 K('g-us','cn_jp','일본 실업률','M',[['LRHUTTTTJPM156S','일본']],{d:1,unit:'%'});
 
-/* 예산 — 소관 부처별(열린재정) */
-K('g-bud','ob0','예산 보건복지부','A',[['OF:OFFC:보건복지부','보건복지부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob1','예산 행정안전부','A',[['OF:OFFC:행정안전부','행정안전부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob2','예산 국토교통부','A',[['OF:OFFC:국토교통부','국토교통부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob3','예산 재정경제부','A',[['OF:OFFC:재정경제부','재정경제부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob4','예산 국방부','A',[['OF:OFFC:국방부','국방부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob5','예산 인사혁신처','A',[['OF:OFFC:인사혁신처','인사혁신처']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob6','예산 과학기술정보통신부','A',[['OF:OFFC:과학기술정보통신부','과학기술정보통신부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob7','예산 농림축산식품부','A',[['OF:OFFC:농림축산식품부','농림축산식품부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob8','예산 방위사업청','A',[['OF:OFFC:방위사업청','방위사업청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob9','예산 중소벤처기업부','A',[['OF:OFFC:중소벤처기업부','중소벤처기업부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob10','예산 경찰청','A',[['OF:OFFC:경찰청','경찰청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob11','예산 산업통상부','A',[['OF:OFFC:산업통상부','산업통상부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob12','예산 금융위원회','A',[['OF:OFFC:금융위원회','금융위원회']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob13','예산 해양수산부','A',[['OF:OFFC:해양수산부','해양수산부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob14','예산 국가보훈부','A',[['OF:OFFC:국가보훈부','국가보훈부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob15','예산 법무부','A',[['OF:OFFC:법무부','법무부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob16','예산 외교부','A',[['OF:OFFC:외교부','외교부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob17','예산 산림청','A',[['OF:OFFC:산림청','산림청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob18','예산 대법원','A',[['OF:OFFC:대법원','대법원']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob19','예산 국세청','A',[['OF:OFFC:국세청','국세청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob20','예산 해양경찰청','A',[['OF:OFFC:해양경찰청','해양경찰청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob21','예산 성평등가족부','A',[['OF:OFFC:성평등가족부','성평등가족부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob22','예산 국가유산청','A',[['OF:OFFC:국가유산청','국가유산청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob23','예산 통일부','A',[['OF:OFFC:통일부','통일부']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob24','예산 농촌진흥청','A',[['OF:OFFC:농촌진흥청','농촌진흥청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob25','예산 우주항공청','A',[['OF:OFFC:우주항공청','우주항공청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob26','예산 국가정보원','A',[['OF:OFFC:국가정보원','국가정보원']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob27','예산 국무조정실 및 국무총리비서실','A',[['OF:OFFC:국무조정실 및 국무총리비서실','국무조정실 및 국무총리비서실']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob28','예산 식품의약품안전처','A',[['OF:OFFC:식품의약품안전처','식품의약품안전처']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob29','예산 국회','A',[['OF:OFFC:국회','국회']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob30','예산 관세청','A',[['OF:OFFC:관세청','관세청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob31','예산 지식재산처','A',[['OF:OFFC:지식재산처','지식재산처']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob32','예산 기상청','A',[['OF:OFFC:기상청','기상청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob33','예산 질병관리청','A',[['OF:OFFC:질병관리청','질병관리청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob34','예산 병무청','A',[['OF:OFFC:병무청','병무청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob35','예산 중앙선거관리위원회','A',[['OF:OFFC:중앙선거관리위원회','중앙선거관리위원회']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob36','예산 국가데이터처','A',[['OF:OFFC:국가데이터처','국가데이터처']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
-K('g-bud','ob37','예산 소방청','A',[['OF:OFFC:소방청','소방청']],{d:1,unit:'조원',type:'bar',win:7,labelAll:true,delta:pct});
 
 /* 고용 (KOSIS 경제활동인구조사, 15세 이상 전체) */
 K('g-emp','e_rate','고용률','M',[['K:emp_rate','고용률']],{d:1,unit:'%',win:24});
@@ -976,7 +918,7 @@ const DEF=['pm_bok','pm_kospi','pm_krgdp','pm_krunemp','pm_pres','pm_fed','pm_re
  'policy','m2','hh','loanrate','fxres','ca','trade','apt',
  'tax','exp','bal','ktb_bal','t_vat','int','debt','debt_gdp','of_wel',
  'us_y','us_sp','wti','ccpi','nfp','usdjpy','sp500','nasdaq','vix'];
-const NAMES={'g-fin':'금융','g-eco':'경제','g-mon':'통화·대외','g-fis':'재정','g-emp':'고용','g-bud':'예산','g-pm':'예측시장','g-us':'미국'};
+const NAMES={'g-fin':'금융','g-eco':'경제','g-mon':'통화·대외','g-fis':'재정','g-emp':'고용','g-pm':'예측시장','g-us':'미국'};
 let sel;
 try{const j=JSON.parse(localStorage.getItem('econ-sel')||'null');sel=new Set(Array.isArray(j)?j:DEF);
   /* 새로 추가된 기본 지표는 기존 사용자 선택에도 한 번 자동 반영 */
@@ -1199,7 +1141,7 @@ document.addEventListener('touchstart',e=>{Object.keys(resets).forEach(id=>{cons
 
 /* ---------- 카테고리 메뉴 ---------- */
 const menuLinks=[...document.querySelectorAll('#menu a')];
-const SECS=['fin','eco','mon','fis','emp','bud','pm','us','compare'];
+const SECS=['fin','eco','mon','fis','emp','pm','us','compare'];
 function spy(){
   const hh=document.querySelector('.top').offsetHeight;
   document.documentElement.style.setProperty('--hh',hh+'px');
@@ -1396,36 +1338,6 @@ document.getElementById('compareB').addEventListener('change',runCompare);
 
 let lastLoad=0;
 
-let budgetTreeChart=null,budgetTreeMode='field';
-function drawBudgetTreemap(data){
-  const host=document.getElementById('budgetTreeChart');if(!host)return;
-  if(typeof echarts==='undefined'){host.innerHTML='<div class="compare-empty">트리맵 라이브러리를 불러오지 못했습니다.</div>';return;}
-  const prefix=budgetTreeMode==='field'?'OF:FLD:':'OF:OFFC:';
-  const rows=(data.fiscal||[]).filter(x=>String(x.series||'').startsWith(prefix)&&Number.isFinite(Number(x.value))&&Number(x.value)>0)
-    .map(x=>({name:x.name,value:Number(x.value),date:x.date,unit:x.unit||'조원'})).sort((a,b)=>b.value-a.value);
-  if(!rows.length){host.innerHTML='<div class="compare-empty">표시할 예산 자료가 없습니다.</div>';return;}
-  if(!budgetTreeChart)budgetTreeChart=echarts.init(host);
-  const total=rows.reduce((a,x)=>a+x.value,0);
-  budgetTreeChart.setOption({
-    tooltip:{formatter:p=>'<strong>'+p.name+'</strong><br>'+Number(p.value).toLocaleString('ko-KR',{maximumFractionDigits:1})+'조원<br><span style="color:#87938b">구성비 '+(p.value/total*100).toFixed(1)+'%</span>'},
-    series:[{type:'treemap',data:rows,roam:false, nodeClick:false, breadcrumb:{show:false},
-      visibleMin:1, sort:'desc', squareRatio:1.12, leafDepth:1,
-      label:{show:true,formatter:p=>p.name+'\\n'+Number(p.value).toLocaleString('ko-KR',{maximumFractionDigits:1})+'조',fontSize:12,lineHeight:18,color:'#fff',overflow:'truncate'},
-      upperLabel:{show:false}, itemStyle:{borderColor:'#0a0f24',borderWidth:3,gapWidth:3},
-      levels:[{itemStyle:{borderColor:'#0a0f24',borderWidth:3,gapWidth:3}}],
-      emphasis:{itemStyle:{borderColor:'#22d3ee',borderWidth:3},label:{fontWeight:'bold'}}
-    }]
-  },true);
-  const year=rows.map(x=>x.date).filter(Boolean).sort().slice(-1)[0]||'';
-  document.getElementById('budgetTreeFoot').textContent=(budgetTreeMode==='field'?'분야별':'소관 기관별')+' · '+year+'년 기준 · '+rows.length+'개 항목 · 합계 '+total.toLocaleString('ko-KR',{maximumFractionDigits:1})+'조원 · 항목을 누르거나 올리면 세부 금액과 구성비를 확인할 수 있습니다.';
-}
-document.querySelectorAll('.budget-tree-tab').forEach(btn=>btn.addEventListener('click',()=>{
-  budgetTreeMode=btn.dataset.budgetTree;
-  document.querySelectorAll('.budget-tree-tab').forEach(b=>{const active=b===btn;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
-  if(lastData)drawBudgetTreemap(lastData);
-}));
-window.addEventListener('resize',()=>{if(budgetTreeChart)budgetTreeChart.resize();});
-
 async function load(){
   try{
     const res=await fetch('./data/official-macro.json?ts='+Date.now(),{cache:'no-store'});
@@ -1433,7 +1345,7 @@ async function load(){
     const data=await res.json();
     showStatus(data);
     longCache.clear();
-    lastData=data;render();drawBudgetTreemap(data);compareOptions();runCompare();drawCompareNetwork('y3','netWrap');
+    lastData=data;render();compareOptions();runCompare();drawCompareNetwork('y3','netWrap');
     if(zs){const id=zs.id;closeZoom();openZoom(id);}
     lastLoad=Date.now();
   }catch(err){
